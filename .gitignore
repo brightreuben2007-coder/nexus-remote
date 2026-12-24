@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env*
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+.vg.*

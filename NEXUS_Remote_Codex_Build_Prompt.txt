@@ -1,0 +1,261 @@
+NEXUS REMOTE: CODEX BUILD PROMPT
+================================
+
+Save this file in the root of the nexus_remote repository. Start Codex with:
+"Read NEXUS_Remote_Codex_Build_Prompt.txt. Create progress.md, do Phase 0 only, then stop."
+
+In later sessions, use:
+"Read NEXUS_Remote_Codex_Build_Prompt.txt and progress.md. Continue from
+where you stopped."
+
+
+1. YOUR ROLE AND THE PRODUCT
+----------------------------
+You are building NEXUS Remote: an Android app that turns a phone into a
+controller for a Windows 10/11 PC. The headline feature is a virtual Xbox 360
+gamepad that games recognise as a real controller. Mouse, keyboard, media,
+system controls, app launcher and PC monitoring support it.
+
+Two applications:
+- mobile/         Flutter (Dart), Android. Test device: Samsung Galaxy S22.
+- desktop_agent/  Python 3.12, runs in the logged-in user's session.
+
+Local Wi-Fi first. Remote access over Tailscale later. No cloud account.
+
+
+2. WORKING RULES (apply to every phase)
+---------------------------------------
+- Build ONE phase at a time. Stop at the end of each and wait for my approval.
+- Before coding a phase, list the files you will create or change.
+- Do not add features, screens or packages outside the current phase without
+  asking.
+- Never invent a library API. Read the installed package source or official
+  docs. If you cannot verify something, say so.
+- Pin dependency versions (requirements.txt, pubspec.yaml).
+- Write tests for protocol parsing, authentication, validation and input
+  mapping. Run them, plus "flutter analyze", before reporting.
+- Never claim something works if you have not run it. Anything needing the
+  real phone, PC or a game goes in a "manual test" list for me.
+- No secrets in Git or logs. Never log typed text, tokens or pairing secrets.
+- Never execute shell or PowerShell text received from the phone.
+- Commit after each phase with a clear message.
+- End each phase with: what was built, test results, manual tests, known
+  limits.
+- Keep progress.md up to date (section 8). It is your memory between sessions.
+
+
+3. ARCHITECTURE
+---------------
+Flutter app -> secure WebSocket (wss) -> Python agent -> Windows / driver
+
+mobile/lib/
+  main.dart, app.dart
+  core/      network, security, protocol, theme
+  features/  pairing, connection, gamepad, touchpad, keyboard, media,
+             system, launcher, monitor, settings
+  shared/    widgets
+
+desktop_agent/
+  main.py, config.py, requirements.txt
+  server/    websocket_server, authentication, router
+  protocol/  message models and validation
+  handlers/  gamepad, mouse, keyboard, media, system, app
+  gamepad/   backend interface, vigem_backend, viiper_backend
+  services/  pc_monitor, device_manager
+  ui/        tray icon, pairing QR window
+  tests/
+
+docs/        architecture.md, protocol.md, setup.md
+
+Mobile packages: flutter_riverpod, go_router, web_socket_channel,
+flutter_secure_storage, uuid, mobile_scanner.
+Python packages: fastapi, uvicorn[standard], pydantic, cryptography, qrcode,
+psutil, pycaw, vgamepad, pystray, pytest.
+
+
+4. PROTOCOL (document in docs/protocol.md)
+------------------------------------------
+JSON envelope:
+  {"v":1,"type":"command","action":"media.volume_up",
+   "payload":{},"request_id":"..."}
+Response:
+  {"v":1,"type":"response","request_id":"...","success":false,
+   "error":{"code":"NOT_ALLOWED","message":"..."}}
+
+- Validate every message against a strict schema. Reject unknown actions and
+  fields, and messages over 8 KB.
+- Commands that need a result get a response. Gamepad and mouse streams do not.
+- Rate limit per connection, with limits high enough for input streams.
+
+Gamepad state is a full snapshot, never press/release events:
+  {"v":1,"type":"gamepad","seq":1042,"payload":{
+     "lx":0.0,"ly":0.0,"rx":0.0,"ry":0.0,"lt":0.0,"rt":0.0,
+     "buttons":["a","rb"]}}
+- Sticks range from -1 to 1 (up and right positive), triggers 0 to 1.
+- Buttons: a b x y lb rb ls rs start back guide up down left right.
+- Send on change, at most 120 per second. While anything is held, resend at
+  least every 100 ms.
+- The agent ignores an old seq. seq restarts on each new connection.
+- If no update arrives for 300 ms while input is held, or the socket closes,
+  reset the controller to neutral.
+
+
+5. SECURITY (from Phase 1, not later)
+-------------------------------------
+- The agent generates a self-signed certificate on first run.
+- The pairing QR holds: IP addresses, port, certificate SHA-256 fingerprint,
+  and a one-time secret that expires after 2 minutes.
+- The app pins that fingerprint. In Dart, use an HttpClient with no trusted
+  roots and accept the certificate only if the fingerprint matches. Never
+  accept all certificates.
+- Pairing issues a random per-device token. The phone keeps it in secure
+  storage; the PC stores only its hash.
+- No command is processed before authentication. Reject connections that carry
+  a browser Origin header.
+- The PC user can view and revoke paired devices.
+- Offer manual IP entry as a fallback, but still require the fingerprint and a
+  one-time code.
+- Firewall rule for private networks only. Never expose the agent to the
+  public internet.
+
+
+6. PHASES
+---------
+
+PHASE 0: Setup and driver check
+- Create the structure, .gitignore, README, virtual environment and Flutter
+  project (org com.nexusremote).
+- Write a standalone script using vgamepad that presses A and moves the left
+  stick.
+- Tell me exactly which driver it installs. Do not install drivers silently.
+Done when: I see the input in joy.cpl on my PC.
+
+PHASE 1: Secure connection
+- TLS, QR pairing, token auth, ping/pong, connection states, reconnect with
+  backoff, latency readout.
+Done when: the S22 pairs and reconnects after an app restart; a wrong token or
+fingerprint is rejected.
+
+PHASE 2: Gamepad core (headline feature)
+- Define a GamepadBackend interface: connect(), set_state(state), reset(),
+  disconnect(), plus a rumble callback.
+- Implement vigem_backend with vgamepad. This is the prototype backend only:
+  ViGEmBus is retired.
+- Build a landscape, immersive, keep-awake screen with two sticks, D-pad,
+  A B X Y, bumpers, analogue triggers, stick clicks, Start, Back.
+- Use raw pointer events (Listener) so many controls work at the same time.
+  Track each pointer ID.
+- Floating sticks, radial dead zone, haptic ticks.
+- Release all controls if the app is paused or a touch is cancelled.
+Done when: joy.cpl or a gamepad tester shows every control; stick + trigger +
+button work together; killing the app or Wi-Fi returns everything to neutral.
+
+PHASE 3: Gamepad quality
+- Layout editor: move, resize, opacity, reset to default.
+- Saved profiles, stick sensitivity and dead-zone settings.
+- Rumble from the game to phone vibration.
+- Measure and report latency and jitter. Set TCP_NODELAY if it is not already
+  on, and never queue stale states: keep only the newest.
+Done when: I can play a single-player game for 30 minutes without stuck input.
+
+PHASE 4: Production gamepad backend
+- Evaluate VIIPER (github.com/Alia5/VIIPER), which needs the usbip-win2
+  driver. Read its current docs first. Report: install steps, licence
+  (the server is GPL-3.0, client libraries MIT), Python integration options
+  and risks. STOP for my decision.
+- If approved, implement viiper_backend behind the same interface, running the
+  server as a separate process.
+Done when: both backends pass the same tests and can be switched in config.
+
+PHASE 5: Touchpad
+- Move, left and right click, two-finger scroll, drag, sensitivity.
+- Use Win32 SendInput. Send movement deltas and combine them when behind.
+
+PHASE 6: Keyboard
+- Unicode text entry, Backspace, Enter, Tab, Esc, arrows, F keys, modifiers,
+  Ctrl+C, Ctrl+V, Alt+Tab. Never leave a modifier stuck.
+
+PHASE 7: Media
+- Play/pause, next, previous, volume, mute (media keys and pycaw).
+
+PHASE 8: System and monitoring
+- Lock, sleep, restart, shutdown. Confirm restart and shutdown in the app.
+- CPU, RAM, disk and battery, refreshed every 2 seconds only while visible.
+
+PHASE 9: App launcher
+- The allowlist is edited on the PC only. The phone sends an app ID, never a
+  path or arguments.
+
+PHASE 10: Polish and packaging
+- Tray app, optional start with Windows (off by default), diagnostics.
+- PyInstaller build and installer for the agent; signed release APK. Keep the
+  signing key out of Git.
+- Setup guide, including drivers and possible antivirus warnings.
+Done when: a clean PC can be set up without running development commands.
+
+PHASE 11: Remote access
+- Tailscale only: add the Tailscale address to pairing and connection. Keep the
+  same TLS pinning and authentication.
+Done when: the phone on mobile data controls the PC.
+
+
+7. KNOWN LIMITS (document, do not try to bypass)
+------------------------------------------------
+- A non-elevated agent cannot send mouse or keyboard input to admin windows,
+  UAC prompts or the lock screen.
+- Some anti-cheat systems may block or flag virtual controllers. Do not try to
+  hide the device.
+
+Out of scope: screen mirroring, file transfer, iOS, cloud relay.
+
+
+8. PROGRESS TRACKING (progress.md)
+----------------------------------
+Create progress.md in the repository root during Phase 0.
+
+- Read it at the start of every session, before touching code. If it disagrees
+  with the code, tell me and correct it.
+- Update it after each meaningful task and before you stop, and include it in
+  each phase commit.
+- Phase status is one of: Not started, In progress, Awaiting my test, Done,
+  Blocked.
+- Mark a phase Done only after I confirm the manual tests passed.
+- Keep it short. Summarise old session entries instead of letting it grow.
+- Never put tokens, secrets or typed text in it.
+
+Use this template:
+
+# NEXUS Remote Progress
+
+## Current position
+Phase:
+Last completed task:
+Next task:
+
+## Phases
+| Phase | Name                       | Status      |
+|-------|----------------------------|-------------|
+| 0     | Setup and driver check     | Not started |
+| 1     | Secure connection          | Not started |
+| 2     | Gamepad core               | Not started |
+| 3     | Gamepad quality            | Not started |
+| 4     | Production gamepad backend | Not started |
+| 5     | Touchpad                   | Not started |
+| 6     | Keyboard                   | Not started |
+| 7     | Media                      | Not started |
+| 8     | System and monitoring      | Not started |
+| 9     | App launcher               | Not started |
+| 10    | Polish and packaging       | Not started |
+| 11    | Remote access              | Not started |
+
+## Manual tests waiting for me
+- [ ]
+
+## Decisions
+- (date) decision and reason
+
+## Known issues and blockers
+-
+
+## Session log
+- (date) what changed, test results, commit hash
