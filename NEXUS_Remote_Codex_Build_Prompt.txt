@@ -130,6 +130,8 @@ PHASE 0: Setup and driver check
 - Tell me exactly which driver it installs. Do not install drivers silently.
 Done when: I see the input in joy.cpl on my PC.
 
+Read docs/ui-design.md before designing any screen from Phase 1 onward.
+
 PHASE 1: Secure connection
 - TLS, QR pairing, token auth, ping/pong, connection states, reconnect with
   backoff, latency readout.
@@ -199,6 +201,9 @@ PHASE 11: Remote access
 Done when: the phone on mobile data controls the PC.
 
 
+PHASE 12: Screen mirroring
+Follow docs/screen-mirroring.md only after Phase 11 is Done unless the user explicitly moves it earlier. Stop after 12A for review.
+
 7. KNOWN LIMITS (document, do not try to bypass)
 ------------------------------------------------
 - A non-elevated agent cannot send mouse or keyboard input to admin windows,
@@ -206,7 +211,7 @@ Done when: the phone on mobile data controls the PC.
 - Some anti-cheat systems may block or flag virtual controllers. Do not try to
   hide the device.
 
-Out of scope: screen mirroring, file transfer, iOS, cloud relay.
+Out of scope: file transfer, iOS, cloud relay.
 
 
 8. PROGRESS TRACKING (progress.md)
