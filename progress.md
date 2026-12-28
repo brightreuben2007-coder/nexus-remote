@@ -2,8 +2,8 @@
 
 ## Current position
 Phase: 5
-Last completed task: Phase 5 built. Windows installed with VIIPER. Android APK ready.
-Next task: Install combined APK when S22 reconnects over USB. Verify TOUCH, vibration, live latency and sustained play.
+Last completed task: Phase 5 installed on Windows and S22. Saved connection restored.
+Next task: Verify physical TOUCH gestures, vibration, live latency and sustained play.
 
 ## Phases
 | Phase | Name | Status |
@@ -52,3 +52,4 @@ Next task: Install combined APK when S22 reconnects over USB. Verify TOUCH, vibr
 - Asphalt stability confirmed by user. Phase 4 evaluation saved in docs/viiper.md. No backend change. A Flutter regression test reproduced stale neutral steering at 76 ms after a redundant 75 ms resend. Scheduling repeats relative to the latest update resolved the test. All 16 Flutter tests passed and analysis was clean. S22 unavailable for live testing. No installation.
 - Approved VIIPER and USBip driver installed. Both backends passed live Dart to XInput mapping, watchdog and disconnect checks. 19 Python tests passed. VIIPER selected in local backend.txt. Existing installed companion unchanged pending combined update.
 - Phase 5 adds relative mouse motion, clicks, drag, scroll, sensitivity and release watchdog. 22 Windows tests and 18 Flutter tests passed. Ruff and Flutter analysis clean. Authenticated Dart drag preserved 50 combined movements. Local mean RTT 2.45 ms and jitter 0.23 ms. Windows accepted zero-distance SendInput. Packaged companion installed and listening, VIIPER bound to loopback, XInput slot 0 present. Android debug APK built but USB device unavailable. Physical mouse behavior, S22 layouts and game rumble remain unverified.
+- 2026-12-28 Combined APK installed in place on the S22. Launch succeeded and the same TCP connection remained established on a second check. VIIPER responsive. Dashboard labels were unavailable through accessibility. Physical gestures remain unverified.
