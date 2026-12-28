@@ -2,7 +2,7 @@
 
 ## Current position
 Phase: 1
-Last completed task: Built the Android debug APK and verified its signature and ARM64 support.
+Last completed task: Installed and launched the custom-icon debug build on the S22.
 Next task: S22 acceptance on trusted private Wi-Fi. Wait for confirmation before Phase 2.
 
 ## Phases
@@ -40,3 +40,4 @@ Next task: S22 acceptance on trusted private Wi-Fi. Wait for confirmation before
 - 2026-12-24 Windows XInput confirmed A, both horizontal stick directions and neutral after each release. User approved Phase 0. No visual joy.cpl result claimed.
 - 2026-12-24 Received phone references and approval for Windows and inline manual layouts. Implemented secure pairing with Python websockets and Dart HttpClient. Three Flutter tests passed and analysis was clean. Reviewed 100% and 160% previews.
 - 2026-12-28 Verified debug APK and eight Python tests. Dart/Python loopback verified pairing, ping, reconnect and rejection of invalid credentials. No S22 connected. Phase 1 checkpoint tagged phase-1-connection.
+- 2026-12-28 Added adaptive, monochrome and legacy NEXUS icons. Verified APK icon references, installed on the S22 and confirmed process startup. Phone display and Wi-Fi pairing still need user verification.
