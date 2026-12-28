@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/theme/panel.dart';
+import 'core/theme/accent.dart';
 import 'features/connection/dashboard.dart';
 import 'features/connection/session.dart';
 import 'features/pairing/pairing.dart';
@@ -20,16 +21,21 @@ class _NexusState extends State<NexusApp> {
   @override
   void initState() {
     super.initState();
+    accentPreference.addListener(refreshTheme);
     loading = widget.session == null;
     if (loading) {
+      accentPreference.load();
       session.restore().whenComplete(() {
         if (mounted) setState(() => loading = false);
       });
     }
   }
 
+  void refreshTheme() => setState(() {});
+
   @override
   void dispose() {
+    accentPreference.removeListener(refreshTheme);
     if (widget.session == null) session.dispose();
     super.dispose();
   }
@@ -53,7 +59,7 @@ class _NexusState extends State<NexusApp> {
         scaffoldBackgroundColor: background,
         splashFactory: NoSplash.splashFactory,
         fontFamily: 'Plex',
-        colorScheme: const ColorScheme.dark(primary: accent, surface: surface),
+        colorScheme: ColorScheme.dark(primary: accent, surface: surface),
       ),
       home: Scaffold(
         body: SafeArea(

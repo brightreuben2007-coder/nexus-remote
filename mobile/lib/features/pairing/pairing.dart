@@ -111,7 +111,7 @@ class _PairingState extends State<Pairing> {
       children: [
         const SizedBox(height: 24),
         Text('PAIR YOUR PC', style: label(36), textAlign: TextAlign.center),
-        const Center(
+        Center(
           child: SizedBox(
             width: 100,
             child: Divider(color: accent, thickness: 2),
@@ -154,7 +154,7 @@ class _PairingState extends State<Pairing> {
                   ][i],
                   labelStyle: body.copyWith(color: muted),
                   border: const OutlineInputBorder(),
-                  focusedBorder: const OutlineInputBorder(
+                  focusedBorder: OutlineInputBorder(
                     borderSide: BorderSide(color: accent, width: 1.5),
                   ),
                 ),

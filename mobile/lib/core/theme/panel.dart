@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'accent.dart';
+
 const background = Color(0xff161513),
     surface = Color(0xff22211e),
     well = Color(0xff0f0e0d),
     outline = Color(0xff56524a),
     ink = Color(0xffe6dcc8),
     muted = Color(0xff9a9386),
-    accent = Color(0xffff6a00),
-    pressed = Color(0xffb94700),
     lampOff = Color(0xff5a564f);
+Color get accent => accentPreference.value.highlight;
+Color get pressed => accentPreference.value.fill;
 const radius = BorderRadius.all(Radius.circular(8));
 const body = TextStyle(fontFamily: 'Plex', fontSize: 14, color: ink);
 const readout = TextStyle(fontFamily: 'Plex', fontSize: 16, color: ink);

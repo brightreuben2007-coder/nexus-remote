@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:nexus_remote/core/theme/accent.dart';
 import 'package:nexus_remote/app.dart';
 import 'package:nexus_remote/features/gamepad/controls.dart';
 import 'package:nexus_remote/features/gamepad/gamepad.dart';
@@ -25,6 +27,70 @@ void main() {
     await icons.load();
     await titles.load();
     await mono.load();
+  });
+  test(
+    'Custom accents exclude black and white and keep pressed labels readable',
+    () {
+      for (final value in [
+        '#000000',
+        'FFFFFF',
+        '#ffffff',
+        'nothex',
+        '12345',
+        '00000000',
+      ]) {
+        expect(AccentPair.parse(value), isNull);
+      }
+      for (final value in [
+        '#000001',
+        '#FFFFFE',
+        '#0000FF',
+        '#99ff12',
+        ...presets.values.map((v) => v.toRadixString(16).padLeft(6, '0')),
+      ]) {
+        final pair = AccentPair.parse(value)!;
+        expect(pair.highlight.computeLuminance(), greaterThan(.225));
+        expect(
+          pair.fill.computeLuminance(),
+          lessThan(pair.highlight.computeLuminance()),
+        );
+        expect(
+          hex(AccentPair.parse(hex(pair.highlight))!.fill),
+          hex(pair.fill),
+        );
+      }
+      expect(hex(AccentPair.parse('ff6a00')!.fill), 'B94700');
+    },
+  );
+
+  testWidgets('Choose a custom color, reject white and reload after restart', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(NexusApp(session: DemoSession()));
+    await tester.ensureVisible(find.text('ACCENT COLOR'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ACCENT COLOR'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '#ffffff');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Black and white'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '#48CCAA');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('APPLY COLOR'));
+    await tester.pumpAndSettle();
+    await preview(tester, 'accent');
+    await tester.tap(find.text('APPLY COLOR'));
+    await tester.pumpAndSettle();
+    expect(hex(accentPreference.value.highlight), '48CCAA');
+    final restored = AccentPreference();
+    await restored.load();
+    expect(hex(restored.value.highlight), '48CCAA');
+    await tester.pumpWidget(const SizedBox());
+    accentPreference.value = AccentPair.original;
   });
   test('Reject public addresses, missing credentials and extra fields', () {
     for (final value in [
@@ -119,7 +185,14 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (call) async => null);
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     final session = DemoSession();
-    await tester.pumpWidget(MaterialApp(home: Gamepad(session)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Gamepad(
+          session,
+          nowMicros: () => tester.binding.clock.now().microsecondsSinceEpoch,
+        ),
+      ),
+    );
     final stick = await tester.startGesture(const Offset(124, 130), pointer: 1);
     await stick.moveBy(const Offset(50, 0));
     final trigger = await tester.startGesture(

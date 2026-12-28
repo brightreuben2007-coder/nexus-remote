@@ -34,9 +34,15 @@ Colours
   outline       #56524A
   text          #E6DCC8
   textMuted     #9A9386
-  accent        #FF6A00   (active, pressed, connected)
-  accentFill    #B94700   (pressed button face)
+  accent        #FF6A00   (default active, pressed, connected)
+  accentFill    #B94700   (default pressed button face)
   lampOff       #5A564F
+
+Android players can change the accent from the dashboard or the gamepad
+pause menu. Offer eight swatches and custom six-digit RGB input. Reject
+pure white and black, lift dark highlights for contrast and derive a darker
+pressed face for readable labels. Preview both values before applying them.
+Save locally across restarts. Select Orange to restore the original pair.
 
 Type (bundle the font files and licences; no downloading at runtime)
   Titles, labels, buttons: Barlow Condensed SemiBold/Bold, uppercase,

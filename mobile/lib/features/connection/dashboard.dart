@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/panel.dart';
+import '../../core/theme/accent_picker.dart';
 import '../gamepad/gamepad.dart';
 import 'session.dart';
 
@@ -113,7 +114,7 @@ class Dashboard extends StatelessWidget {
               children: [
                 const Icon(Icons.sports_esports, size: 128, color: ink),
                 Text('PAD', style: label(36)),
-                const SizedBox(
+                SizedBox(
                   width: 72,
                   child: Divider(thickness: 3, color: accent),
                 ),
@@ -176,6 +177,8 @@ class Dashboard extends StatelessWidget {
               ],
             ),
           ),
+        const AccentPicker(),
+        const SizedBox(height: 12),
         Text(session.device, style: body.copyWith(color: muted)),
         if (session.phase == Phase.lost) ...[
           const Text('Tap DISCONNECTED to retry.'),

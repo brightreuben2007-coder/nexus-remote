@@ -26,6 +26,7 @@ Next task: Confirm real S22 touches and Wi-Fi interruption in joy.cpl before Pha
 - [ ] Verify all controls on S22, simultaneous inputs and release on Wi-Fi loss.
 
 ## Decisions
+- 2026-12-28 Added player-selected Android accent and derived pressed colors to Phase 2. Keep the original orange pair as the default. Exclude pure black and white.
 - 2026-12-28 Bring the Windows executable and desktop shortcut forward. Keep the installer and tray integration in Phase 10.
 - 2026-12-24 Apply docs/ui-design.md to every screen from Phase 1 onward. The text takes precedence over images.
 - 2026-12-24 Schedule screen mirroring after Phase 11 unless explicitly moved earlier. Preserve authenticated routing and per-device permissions.
@@ -44,3 +45,4 @@ Next task: Confirm real S22 touches and Wi-Fi interruption in joy.cpl before Pha
 - 2026-12-28 Added adaptive, monochrome and legacy NEXUS icons. Verified APK icon references, installed on the S22 and confirmed process startup. Phone display and Wi-Fi pairing still need user verification.
 - 2026-12-28 Verified the standalone Windows app launched via desktop shortcut and bound the private listener. Retargeted the existing Private Wi-Fi rule. Observed two saved devices and one live connection. Eight Python and three Flutter tests, analysis and Dart interoperability passed.
 - 2026-12-28 User confirmed Phase 1 reconnect. Phase 2 adds the multi-touch controller and responsive Windows layout. Windows and S22 builds installed. Twelve Python and nine Flutter tests passed, with clean analysis and Ruff. Live Dart to XInput verified simultaneous sticks, trigger, A and neutral after timeout and disconnect. S22 locked during final check. See docs/gamepad.md. Checkpoint tagged phase-2-gamepad.
+- 2026-12-28 Android accent picker installed and launched on the S22. Eleven Flutter tests, twelve Python tests and Flutter analysis passed. Confirm the saved color on the physical phone with the gamepad checks.

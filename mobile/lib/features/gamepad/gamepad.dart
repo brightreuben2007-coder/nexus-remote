@@ -5,12 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/panel.dart';
+import '../../core/theme/accent.dart';
+import '../../core/theme/accent_picker.dart';
 import '../connection/session.dart';
 import 'controls.dart';
 import 'paint.dart';
 
 class Gamepad extends StatefulWidget {
-  const Gamepad(this.session, {super.key});
+  const Gamepad(this.session, {super.key, this.nowMicros});
+  final int Function()? nowMicros;
   final Session session;
   @override
   State<Gamepad> createState() => _GamepadState();
@@ -48,6 +51,7 @@ class _GamepadState extends State<Gamepad>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.session.addListener(connection);
+    accentPreference.addListener(refreshTheme);
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
@@ -60,6 +64,8 @@ class _GamepadState extends State<Gamepad>
     });
   }
 
+  void refreshTheme() => setState(() {});
+
   void connection() {
     if (!online) release();
     if (mounted) setState(() {});
@@ -67,7 +73,8 @@ class _GamepadState extends State<Gamepad>
 
   void send() {
     if (!online || flush != null) return;
-    final delay = 8334 - (clock.elapsedMicroseconds - last);
+    final now = widget.nowMicros?.call() ?? clock.elapsedMicroseconds;
+    final delay = 8334 - (now - last);
     if (delay > 0) {
       flush = Timer(Duration(milliseconds: (delay + 999) ~/ 1000), () {
         flush = null;
@@ -75,7 +82,7 @@ class _GamepadState extends State<Gamepad>
       });
       return;
     }
-    last = clock.elapsedMicroseconds;
+    last = now;
     sentPointers.addAll(controls.touches.keys);
     widget.session.sendPad(controls.snapshot);
   }
@@ -104,6 +111,7 @@ class _GamepadState extends State<Gamepad>
   @override
   void dispose() {
     widget.session.removeListener(connection);
+    accentPreference.removeListener(refreshTheme);
     WidgetsBinding.instance.removeObserver(this);
     heartbeat?.cancel();
     rebound.dispose();
@@ -189,14 +197,7 @@ class _GamepadState extends State<Gamepad>
                 child: Text('RESUME', style: label(20)),
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  for (final title in ['EDIT LAYOUT', 'SETTINGS'])
-                    Expanded(
-                      child: KeyFace(child: Text(title, style: label(14))),
-                    ),
-                ],
-              ),
+              const AccentPicker(),
               const SizedBox(height: 8),
               KeyFace(
                 action: () => Navigator.pop(context),
