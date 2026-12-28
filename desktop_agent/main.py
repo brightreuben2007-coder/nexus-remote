@@ -5,6 +5,7 @@ import sys
 import tkinter as tk
 from pathlib import Path
 
+from gamepad.viiper_backend import ViiperBackend, configured_backend
 from server.authentication import Registry, identity
 from server.network import NetworkProbe
 from server.websocket_server import Agent
@@ -45,7 +46,8 @@ async def main():
     ctypes.windll.user32.SetProcessDPIAware()
     folder = Path(os.environ["LOCALAPPDATA"]) / "NexusRemote"
     tls, pin = identity(folder)
-    agent = Agent(Registry(folder))
+    backend = configured_backend(folder)
+    agent = Agent(Registry(folder), backend)
     base = Path(__file__).resolve().parent
     packaged = getattr(sys, "frozen", False)
     fonts = base / "fonts" if packaged else base.parent / "mobile/assets/fonts"
@@ -57,6 +59,8 @@ async def main():
     window = PairingWindow(root, agent)
     task = asyncio.create_task(monitor(window, agent, tls, pin))
     try:
+        if isinstance(backend, ViiperBackend):
+            await asyncio.to_thread(backend.connect, agent.controller._rumble)
         while window.running:
             if task.done():
                 task.result()

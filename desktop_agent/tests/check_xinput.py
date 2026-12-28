@@ -3,11 +3,13 @@
 import asyncio
 import ctypes
 import json
+import os
 import shutil
 import struct
 import tempfile
 from pathlib import Path
 
+from gamepad.viiper_backend import ViiperBackend, configured_backend
 from server.authentication import Registry, identity
 from server.websocket_server import Agent
 
@@ -27,8 +29,17 @@ async def run():
     with tempfile.TemporaryDirectory() as folder:
         tls, pin = identity(Path(folder))
         registry = Registry(Path(folder))
-        agent = Agent(registry)
+        backend = configured_backend(Path(os.environ["LOCALAPPDATA"]) / "NexusRemote")
+        agent = Agent(registry, backend)
         try:
+            if isinstance(backend, ViiperBackend):
+                await asyncio.to_thread(backend.connect)
+                for _ in range(100):
+                    if states().keys() - before.keys():
+                        break
+                    await asyncio.sleep(0.1)
+                else:
+                    raise RuntimeError("VIIPER did not attach an XInput controller")
             async with agent.listen("127.0.0.1", 0, tls) as server:
                 port = server.sockets[0].getsockname()[1]
                 dart = (
@@ -59,11 +70,15 @@ async def run():
                 await checkpoint(b"attached")
                 (slot,) = states().keys() - before.keys()
                 await checkpoint(b"held")
+                for _ in range(30):
+                    if states()[slot][0] == 4096:
+                        break
+                    await asyncio.sleep(0.005)
                 sample = states()[slot]
                 print("Buttons, LT, RT, LX, LY, RX, RY:", sample)
                 if sample != (4096, 0, 128, 32767, 0, 0, -32767):
                     raise RuntimeError("Unexpected mapping")
-                await asyncio.sleep(0.38)
+                await asyncio.sleep(0.32)
                 if any(states()[slot]):
                     raise RuntimeError("Timeout failed")
                 if await asyncio.wait_for(proc.wait(), 10):

@@ -1,9 +1,9 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 3
-Last completed task: User confirmed successful Asphalt play and reported latency. Fixed redundant heartbeat scheduling in source.
-Next task: Compare live timing on the S22 at the next bundled update. Confirm 30-minute test and await VIIPER decision.
+Phase: 5
+Last completed task: Phase 4 backend switch and live XInput checks complete.
+Next task: Build approved touchpad screen and Windows handler. Verify rumble, phone latency and 30-minute play on device.
 
 ## Phases
 | Phase | Name | Status |
@@ -12,8 +12,8 @@ Next task: Compare live timing on the S22 at the next bundled update. Confirm 30
 | 1 | Secure connection | Done |
 | 2 | Gamepad core | Awaiting my test |
 | 3 | Gamepad quality | In progress |
-| 4 | Production gamepad backend | Evaluated, awaiting decision |
-| 5 | Touchpad | Not started |
+| 4 | Production gamepad backend | Done |
+| 5 | Touchpad | In progress |
 | 6 | Keyboard | Not started |
 | 7 | Media | Not started |
 | 8 | System and monitoring | Not started |
@@ -50,3 +50,4 @@ Next task: Compare live timing on the S22 at the next bundled update. Confirm 30
 - 2026-12-28 Added three profiles, layout editor, tuning, vibration feedback, latest-state delivery and rolling timing. All 15 Flutter and 13 Python tests passed. Flutter analysis and Ruff clean. Dart loopback test passed, 30 samples averaged 1.97 ms RTT and 0.20 ms jitter. Both builds succeeded. Windows backed up and restarted, S22 updated in place, connection established. Real Wi-Fi timing and gameplay pending. Bundle corrections with phase updates per user request.
 - 2026-12-28 User confirmed controller input works in Asphalt. Observed a drop 39 seconds after game launch and three cold network checks exceeding 12 seconds under load. Reused one Windows query process, keeping fresh private network checks. Ruff and 15 Python tests passed. Backed up and updated Windows only. Retest showed an established connection at every sample during more than two minutes with Asphalt running. Phone source port changed between installation and mid-test, then held through the final check. Exact cause and long play stability remain unconfirmed.
 - Asphalt stability confirmed by user. Phase 4 evaluation saved in docs/viiper.md. No backend change. A Flutter regression test reproduced stale neutral steering at 76 ms after a redundant 75 ms resend. Scheduling repeats relative to the latest update resolved the test. All 16 Flutter tests passed and analysis was clean. S22 unavailable for live testing. No installation.
+- Approved VIIPER and USBip driver installed. Both backends passed live Dart to XInput mapping, watchdog and disconnect checks. 19 Python tests passed. VIIPER selected in local backend.txt. Existing installed companion unchanged pending combined update.
