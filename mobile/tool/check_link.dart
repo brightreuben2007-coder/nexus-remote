@@ -34,6 +34,12 @@ Future<void> main() async {
   final second = await Link.open(endpoint(pin, token, saved: true));
   await second.ping();
   if (input['measure'] == true) {
+    second.mouse({'op': 'down'});
+    for (var i = 0; i < 50; i++) {
+      second.mouse({'op': 'move', 'dx': 1, 'dy': -2});
+    }
+    second.mouse({'op': 'up'});
+    await second.ping();
     for (var i = 0; i < 30; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       await second.ping();

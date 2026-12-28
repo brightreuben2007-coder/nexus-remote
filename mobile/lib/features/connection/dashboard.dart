@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/panel.dart';
 import '../../core/theme/accent_picker.dart';
 import '../gamepad/gamepad.dart';
+import '../touchpad/touchpad.dart';
 import 'session.dart';
 
 class Status extends StatefulWidget {
@@ -139,6 +140,15 @@ class Dashboard extends StatelessWidget {
                   SizedBox(
                     width: (c.maxWidth - 4 * (count - 1)) / count,
                     child: KeyFace(
+                      action:
+                          mode.key == 'TOUCH' &&
+                              session.phase == Phase.connected
+                          ? () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => Touchpad(session),
+                              ),
+                            )
+                          : null,
                       child: Column(
                         children: [
                           Icon(mode.value, color: ink, size: 28),

@@ -60,6 +60,22 @@ def parse(raw):
         raise ValueError
     if kind == "gamepad":
         return snapshot(msg)
+    if kind == "mouse":
+        if msg.keys() != {"v", "type", "seq", "payload"}:
+            raise ValueError
+        seq = msg["seq"]
+        if type(seq) is not int or not 0 <= seq < 2**63:
+            raise ValueError
+        op = data.get("op")
+        if op not in ("move", "scroll", "left", "right", "down", "up", "hold"):
+            raise ValueError
+        axes = ("dx", "dy") if op == "move" else ("dy",) if op == "scroll" else ()
+        limit = 4096 if op == "move" else 16
+        if data.keys() != {"op", *axes} or any(
+            type(data[k]) is not int or abs(data[k]) > limit for k in axes
+        ):
+            raise ValueError
+        return kind, (seq, data)
     if len(msg) != 3:
         raise ValueError
     if kind == "ping" and not data:

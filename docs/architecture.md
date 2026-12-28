@@ -2,7 +2,7 @@
 
 The Flutter client connects over local Wi-Fi to a Python 3.12 agent in the logged-in Windows session. The Tk window and asyncio server share one event loop. Windows network discovery runs off that loop. The agent binds only to RFC 1918 IPv4 addresses on Private profiles and rechecks network membership periodically.
 
-After pairing or authentication, the server accepts ping and validated gamepad snapshots. The first snapshot creates the ViGEm device. A condition-variable watchdog runs independently of Tk and resets held inputs after 300 ms. The active sender owns the pad until neutral, timeout or disconnection. The controller backend supports an optional rumble callback. The server samples motor levels every 65 ms for the active client. Android renews short vibration pulses and cancels them on pause. The Phase 0 check remains separate.
+After pairing or authentication, the server accepts ping, validated gamepad snapshots and relative mouse events. A separate mouse handler owns drag state. The first snapshot creates the ViGEm device when selected. With VIIPER selected, the companion starts its private server and authenticated client at startup. See docs/viiper.md. A condition-variable watchdog runs independently of Tk and resets held inputs after 300 ms. The active sender owns the pad until neutral, timeout or disconnection. The controller backend supports an optional rumble callback. The server samples motor levels every 65 ms for the active client. Android renews short vibration pulses and cancels them on pause. The Phase 0 check remains separate.
 
 ## Future screen sharing
 

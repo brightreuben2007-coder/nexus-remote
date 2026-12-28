@@ -6,6 +6,7 @@ from ipaddress import ip_address
 
 from gamepad.controller import Controller
 from gamepad.vigem_backend import ViGEmBackend
+from handlers.mouse import Mouse
 from protocol.messages import encode, parse
 from server.authentication import digest
 from websockets.asyncio.server import serve
@@ -17,12 +18,14 @@ class Agent:
         self.controller = Controller(backend or ViGEmBackend())
         self.registry = registry
         self.clients = {}
+        self.mouse = Mouse()
 
     async def revoke(self, label):
         self.registry.revoke(label)
         for ws, name in list(self.clients.items()):
             if name == label:
                 self.controller.release(ws)
+                self.mouse.release(ws)
                 await ws.close(4003, "REVOKED")
 
     async def feedback(self, ws):
@@ -98,6 +101,16 @@ class Agent:
                     await ws.close(1008)
                     return
                 kind, value = parse(raw)
+                if kind == "mouse":
+                    seq, state = value
+                    if seq > last_seq:
+                        last_seq = seq
+                        try:
+                            self.mouse.apply(ws, state)
+                        except OSError:
+                            await ws.close(4011, "INPUT_BLOCKED")
+                            return
+                    continue
                 if kind == "gamepad":
                     seq, state = value
                     if seq > last_seq:
@@ -127,6 +140,7 @@ class Agent:
             if feedback:
                 feedback.cancel()
             self.controller.release(ws)
+            self.mouse.release(ws)
             self.clients.pop(ws, None)
             if feedback:
                 await asyncio.gather(feedback, return_exceptions=True)

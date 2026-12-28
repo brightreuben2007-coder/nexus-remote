@@ -25,6 +25,10 @@ class Session extends ChangeNotifier {
   double? get meanLatency => _link?.timing.average;
   void Function(int, int)? onRumble;
   bool get paired => _saved != null;
+  void sendMouse(Map<String, dynamic> event) {
+    if (phase == Phase.connected) _link?.mouse(event);
+  }
+
   void sendPad(Map<String, dynamic> state) {
     if (phase == Phase.connected) _link?.gamepad(state);
   }

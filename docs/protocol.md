@@ -33,3 +33,18 @@ Only validated screen.offer and screen.answer messages may use up to 64 KB in Ph
 After authentication the server may send an unsolicited `rumble` event with integer payload fields `large` and `small` in the range 0 to 255. A pair of zeros stops vibration. Feedback never satisfies a pending ping. Only the current controller client receives motor updates.
 
 The phone replaces pending snapshots with the newest state while writing. The server coalesces pending snapshots and flushes before pong. TCP_NODELAY is enabled on the server.
+
+## Phase 5 mouse stream
+
+Authenticated v1 mouse frames share the increasing gamepad sequence counter. A frame carries exactly v, type, seq and payload. The type is mouse. No acknowledgments are sent.
+
+| Payload op | Additional fields | Effect |
+|---|---|---|
+| move | dx and dy, integers from -4096 to 4096 | Relative Windows movement |
+| scroll | dy, integer from -16 to 16 | Vertical detents, positive upward |
+| left or right | None | Single click |
+| down | None | Start a left drag |
+| hold | None | Refresh an existing drag |
+| up | None | Release the left button |
+
+The phone batches motion over 10 ms. Adjacent unsent movement or wheel deltas are summed up to the frame bounds. Button transitions stay ordered. Only the drag owner can move or release during a drag. Release occurs on cancellation, exit, revocation, disconnect or 300 ms without renewed input.

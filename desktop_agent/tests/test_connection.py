@@ -109,6 +109,26 @@ class Connection(unittest.IsolatedAsyncioTestCase):
             await ws.recv()
             self.assertEqual(self.backend.set_state.call_count, count + 1)
 
+    async def test_mouse_auth_sequence_and_disconnect(self):
+        from handlers.mouse import DOWN, UP
+
+        from tests.test_mouse import mouse_frame
+
+        emit = Mock()
+        self.agent.mouse.send = emit
+        await self.rejected(mouse_frame(1, "down"), "UNAUTHORIZED")
+        emit.assert_not_called()
+        async with self.open() as ws:
+            await ws.send(encode("pair", code=self.registry.code))
+            await ws.recv()
+            await ws.send(mouse_frame(3, "down"))
+            await ws.send(mouse_frame(2, "up"))
+            await ws.send(encode("ping"))
+            self.assertEqual(await ws.recv(), encode("pong"))
+            emit.assert_called_once_with(DOWN)
+        async with self.open():
+            emit.assert_called_with(UP)
+
     async def test_rumble_and_stop(self):
         import asyncio
 

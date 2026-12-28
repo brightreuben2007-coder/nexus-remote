@@ -77,7 +77,7 @@ class Link {
   Completer<Map<String, dynamic>>? _reply;
   String? _expected;
   LinkError? _failure;
-  String? _latest;
+  final _outbox = <Map<String, dynamic>>[];
   Future<void>? _writing;
   final HttpClient client;
   late String pc;
@@ -86,22 +86,51 @@ class Link {
   int _seq = 0;
 
   void gamepad(Map<String, dynamic> snapshot) {
+    _enqueue('gamepad', snapshot);
+  }
+
+  void mouse(Map<String, dynamic> event) {
+    _enqueue('mouse', event);
+  }
+
+  void _enqueue(String type, Map<String, dynamic> payload) {
     if (socket.readyState != WebSocket.open) return;
     if (_failure != null) return;
-    _latest = jsonEncode({
+    if (_outbox.isNotEmpty && _outbox.last['type'] == type) {
+      final previous = _outbox.last['payload'] as Map<String, dynamic>;
+      final op = payload['op'];
+      if (type == 'gamepad') {
+        _outbox.removeLast();
+      } else if (previous['op'] == op &&
+          (op == 'move' || op == 'scroll' || op == 'hold')) {
+        final limit = op == 'scroll' ? 16 : 4096;
+        for (final key in ['dx', 'dy']) {
+          if (payload.containsKey(key)) {
+            previous[key] = ((previous[key] as int) + (payload[key] as int))
+                .clamp(-limit, limit);
+          }
+        }
+        return;
+      }
+    }
+    if (_outbox.length >= 16) {
+      _fail('OFFLINE');
+      unawaited(socket.close());
+      return;
+    }
+    _outbox.add({
       'v': 1,
-      'type': 'gamepad',
+      'type': type,
       'seq': _seq++,
-      'payload': snapshot,
+      'payload': Map<String, dynamic>.of(payload),
     });
     _writing ??= _drain();
   }
 
   Future<void> _drain() async {
     try {
-      while (_latest != null && _failure == null) {
-        final next = _latest!;
-        _latest = null;
+      while (_outbox.isNotEmpty && _failure == null) {
+        final next = jsonEncode(_outbox.removeAt(0));
         await socket.addStream(Stream.value(next));
       }
     } catch (_) {
@@ -121,7 +150,7 @@ class Link {
 
   void _fail(String reason) {
     _failure ??= LinkError(reason);
-    _latest = null;
+    _outbox.clear();
     final pending = _reply;
     if (pending != null && !pending.isCompleted) {
       pending.completeError(_failure!);
