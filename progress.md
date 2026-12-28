@@ -2,7 +2,7 @@
 
 ## Current position
 Phase: 2
-Last completed task: Installed the Windows and Android Phase 2 builds and verified Dart-to-XInput loopback.
+Last completed task: Updated S22 with visible MENU hold feedback and tested dashboard navigation in Flutter.
 Next task: Confirm real S22 touches and Wi-Fi interruption in joy.cpl before Phase 3.
 
 ## Phases
@@ -46,3 +46,4 @@ Next task: Confirm real S22 touches and Wi-Fi interruption in joy.cpl before Pha
 - 2026-12-28 Verified the standalone Windows app launched via desktop shortcut and bound the private listener. Retargeted the existing Private Wi-Fi rule. Observed two saved devices and one live connection. Eight Python and three Flutter tests, analysis and Dart interoperability passed.
 - 2026-12-28 User confirmed Phase 1 reconnect. Phase 2 adds the multi-touch controller and responsive Windows layout. Windows and S22 builds installed. Twelve Python and nine Flutter tests passed, with clean analysis and Ruff. Live Dart to XInput verified simultaneous sticks, trigger, A and neutral after timeout and disconnect. S22 locked during final check. See docs/gamepad.md. Checkpoint tagged phase-2-gamepad.
 - 2026-12-28 Android accent picker installed and launched on the S22. Eleven Flutter tests, twelve Python tests and Flutter analysis passed. Confirm the saved color on the physical phone with the gamepad checks.
+- 2026-12-28 Installed the exit update. Twelve Python tests and twelve Flutter tests passed, analysis clean. Dashboard reconnection observed. Phone went to sleep before physical exit check. Continue in order after manual confirmation. Phase 3 editor and settings layouts require review under docs/ui-design.md.

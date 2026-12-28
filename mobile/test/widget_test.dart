@@ -227,6 +227,45 @@ void main() {
     await menu.up();
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('Hold Menu, then Exit Pad returns to the dashboard at neutral', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(788, 364);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const display = MethodChannel('nexus/display');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final awake = <bool>[];
+    messenger.setMockMethodCallHandler(display, (call) async {
+      awake.add(call.arguments as bool);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(display, null));
+    final session = DemoSession();
+    await tester.pumpWidget(NexusApp(session: session));
+    await tester.ensureVisible(find.text('PAD'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PAD'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Gamepad), findsOneWidget);
+    const center = Offset(394, 170);
+    await tester.tapAt(center);
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('EXIT PAD'), findsNothing);
+    final menu = await tester.startGesture(center);
+    await tester.pump(const Duration(milliseconds: 590));
+    expect(find.text('EXIT PAD'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 20));
+    await menu.up();
+    await tester.tap(find.text('EXIT PAD'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Gamepad), findsNothing);
+    expect(find.text('PAD'), findsOneWidget);
+    expect(awake, [true, false]);
+    expect(session.last['buttons'], isEmpty);
+    expect(session.last['lx'], 0);
+  });
   for (final scale in [1.0, 1.6]) {
     testWidgets('Pairing and manual form at $scale', (tester) async {
       tester.view.physicalSize = const Size(360, 780);

@@ -7,7 +7,14 @@ import '../connection/session.dart';
 import 'controls.dart';
 
 class PadPainter extends CustomPainter {
-  PadPainter(this.layout, this.controls, this.session, {this.lift = const {}});
+  PadPainter(
+    this.layout,
+    this.controls,
+    this.session, {
+    this.lift = const {},
+    this.holdProgress = 0,
+  });
+  final double holdProgress;
   final Map<String, double> lift;
   final Layout layout;
   final Controls controls;
@@ -102,8 +109,27 @@ class PadPainter extends CustomPainter {
         line(active ? accent : lampOff, 1),
       );
     }
+    if (k == 'menu') {
+      text('MENU', r.center.translate(0, -6), 16, width: r.width - 4);
+      text(
+        'HOLD',
+        r.center.translate(0, 9),
+        10,
+        mono: true,
+        color: active ? ink : muted,
+      );
+      if (active) {
+        final start = Offset(r.left + 8, r.bottom - 3);
+        canvas.drawLine(
+          start,
+          start.translate((r.width - 16) * holdProgress, 0),
+          line(ink, 2),
+        );
+      }
+      return;
+    }
     final title = const {'ls': 'L3', 'rs': 'R3'}[k] ?? k.toUpperCase();
-    final font = small || k == 'menu'
+    final font = small
         ? 16.0
         : zone.round
         ? 29.0

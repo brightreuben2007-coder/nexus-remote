@@ -20,7 +20,12 @@ class Gamepad extends StatefulWidget {
 }
 
 class _GamepadState extends State<Gamepad>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+    with WidgetsBindingObserver, TickerProviderStateMixin {
+  static const holdTime = Duration(milliseconds: 600);
+  late final hold = AnimationController(vsync: this, duration: holdTime)
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
   static const display = MethodChannel('nexus/display');
   final controls = Controls();
   final sentPointers = <int>{};
@@ -89,6 +94,7 @@ class _GamepadState extends State<Gamepad>
 
   void release() {
     menu?.cancel();
+    hold.stop();
     flush?.cancel();
     flush = null;
     for (final timer in pulses.values) {
@@ -114,8 +120,9 @@ class _GamepadState extends State<Gamepad>
     accentPreference.removeListener(refreshTheme);
     WidgetsBinding.instance.removeObserver(this);
     heartbeat?.cancel();
-    rebound.dispose();
     release();
+    rebound.dispose();
+    hold.dispose();
     display.invokeMethod<void>('awake', false);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
@@ -132,7 +139,8 @@ class _GamepadState extends State<Gamepad>
     HapticFeedback.selectionClick();
     released.remove(zone.key);
     if (zone.key == 'menu') {
-      menu = Timer(const Duration(milliseconds: 600), () {
+      hold.forward(from: 0);
+      menu = Timer(holdTime, () {
         release();
         HapticFeedback.mediumImpact();
         setState(() => overlay = true);
@@ -165,7 +173,10 @@ class _GamepadState extends State<Gamepad>
     }
     released[key] = clock.elapsedMilliseconds;
     rebound.forward(from: 0);
-    if (key == 'menu') menu?.cancel();
+    if (key == 'menu') {
+      menu?.cancel();
+      hold.stop();
+    }
     if ((key == 'lt' || key == 'rt') &&
         !c.slid &&
         (e.timeStamp - c.started).inMilliseconds < 220) {
@@ -197,12 +208,12 @@ class _GamepadState extends State<Gamepad>
                 child: Text('RESUME', style: label(20)),
               ),
               const SizedBox(height: 8),
-              const AccentPicker(),
-              const SizedBox(height: 8),
               KeyFace(
                 action: () => Navigator.pop(context),
                 child: Text('EXIT PAD', style: label(20)),
               ),
+              const SizedBox(height: 8),
+              const AccentPicker(),
             ],
           ),
         ),
@@ -265,6 +276,7 @@ class _GamepadState extends State<Gamepad>
                       layout,
                       controls,
                       widget.session,
+                      holdProgress: hold.value,
                       lift: {
                         for (final entry in released.entries)
                           entry.key:

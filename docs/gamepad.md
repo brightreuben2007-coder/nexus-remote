@@ -9,7 +9,7 @@ To change the phone colors, expand **ACCENT COLOR** on the dashboard or hold **M
 - Touch inside either stick well to set your thumb's resting point. Slide in any direction. The orange arc shows direction and the inner ring follows your thumb. The first 13% of travel is a radial dead zone.
 - Slide LT or RT downward for analogue pressure. A quick stationary tap gives a full pull for 55 ms. LB and RB are digital bumpers.
 - Slide around the D-pad for directions and diagonals. L3 and R3 are separate stick clicks. Use Start and Back directly.
-- Hold MENU for 600 ms to pause input, then choose RESUME or EXIT PAD. Layout editing and settings are disabled in this phase.
+- Hold MENU until the indicator fills (600 ms). Tap EXIT PAD below RESUME to return to the dashboard. A short tap leaves the game running.
 - A landscape area of at least 550 × 270 logical pixels is required. Expand split-screen windows to keep targets separate.
 
 ## S22 acceptance check
