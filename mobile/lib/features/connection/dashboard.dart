@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/panel.dart';
+import '../gamepad/gamepad.dart';
 import 'session.dart';
 
 class Status extends StatefulWidget {
@@ -52,7 +53,14 @@ class _StatusState extends State<Status> with SingleTickerProviderStateMixin {
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(child: Text(name, style: readout)),
+            Expanded(
+              child: Text(
+                name,
+                style: readout,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
             if (s.paired) ...[
               Container(
                 width: 1.5,
@@ -90,6 +98,15 @@ class Dashboard extends StatelessWidget {
         KeyFace(
           primary: true,
           highlight: true,
+          action: session.phase == Phase.connected
+              ? () => Navigator.of(context).push(
+                  PageRouteBuilder<void>(
+                    pageBuilder: (_, _, _) => Gamepad(session),
+                    transitionDuration: Duration.zero,
+                    reverseTransitionDuration: Duration.zero,
+                  ),
+                )
+              : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 32),
             child: Column(

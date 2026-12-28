@@ -74,6 +74,20 @@ class Link {
   late String pc;
   late String device;
   late String token;
+  int _seq = 0;
+
+  void gamepad(Map<String, dynamic> snapshot) {
+    if (socket.readyState != WebSocket.open) return;
+    socket.add(
+      jsonEncode({
+        'v': 1,
+        'type': 'gamepad',
+        'seq': _seq++,
+        'payload': snapshot,
+      }),
+    );
+  }
+
   Link._(this.socket, this.client) : messages = StreamIterator(socket);
 
   static Future<Link> open(Endpoint endpoint) async {

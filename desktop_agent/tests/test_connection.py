@@ -3,12 +3,15 @@ import ssl
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
 
 from protocol.messages import encode, parse
 from server.authentication import Registry, identity
 from server.websocket_server import Agent
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
+
+from tests.test_gamepad import frame
 
 
 class Validation(unittest.TestCase):
@@ -37,7 +40,9 @@ class Connection(unittest.IsolatedAsyncioTestCase):
         tls, pin = identity(self.folder)
         self.assertEqual(pin, identity(self.folder)[1])
         self.registry = Registry(self.folder)
-        self.agent = Agent(self.registry)
+        self.backend = Mock()
+        self.agent = Agent(self.registry, self.backend)
+        self.addCleanup(self.agent.controller.close)
         server = await self.enterAsyncContext(self.agent.listen("127.0.0.1", 0, tls))
         self.url = f"wss://127.0.0.1:{server.sockets[0].getsockname()[1]}/"
         self.client = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -81,6 +86,26 @@ class Connection(unittest.IsolatedAsyncioTestCase):
         await self.rejected(encode("auth", token="A" * 43), "UNAUTHORIZED")
         self.registry.expires = 0
         await self.rejected(encode("pair", code=self.registry.code), "EXPIRED")
+
+    async def test_secure_stream(self):
+        await self.rejected(frame(1), "UNAUTHORIZED")
+        self.backend.connect.assert_not_called()
+        async with self.open() as ws:
+            await ws.send(encode("pair", code=self.registry.code))
+            token = json.loads(await ws.recv())["payload"]["token"]
+            for seq in [3, 3, 2, 5]:
+                await ws.send(frame(seq))
+            await ws.send(encode("ping"))
+            self.assertEqual(await ws.recv(), encode("pong"))
+            self.assertEqual(self.backend.set_state.call_count, 2)
+        async with self.open() as ws:
+            await ws.send(encode("auth", token=token))
+            await ws.recv()
+            self.backend.reset.assert_called()
+            await ws.send(frame(0))
+            await ws.send(encode("ping"))
+            await ws.recv()
+            self.assertEqual(self.backend.set_state.call_count, 3)
 
     async def test_code_rotation_and_limit(self):
         old = self.registry.code

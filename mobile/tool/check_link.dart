@@ -33,6 +33,33 @@ Future<void> main() async {
   await reject(endpoint(pin, 'a' * 43, saved: true), 'UNAUTHORIZED');
   final second = await Link.open(endpoint(pin, token, saved: true));
   await second.ping();
+  if (input['gamepad'] == true) {
+    final state = <String, dynamic>{
+      'lx': 0,
+      'ly': 0,
+      'rx': 0,
+      'ry': 0,
+      'lt': 0,
+      'rt': 0,
+      'buttons': <String>[],
+    };
+    second.gamepad(state);
+    await second.ping();
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    stdout.writeln('attached');
+    state.addAll({
+      'lx': 1,
+      'ry': -1,
+      'rt': .5,
+      'buttons': ['a'],
+    });
+    second.gamepad(state);
+    await second.ping();
+    stdout.writeln('held');
+    await Future<void>.delayed(const Duration(milliseconds: 650));
+    second.gamepad(state);
+    await second.ping();
+  }
   second.close();
   stdout.writeln('PASS: pin, pair, ping, token denial and reconnect');
 }

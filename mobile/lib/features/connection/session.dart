@@ -22,6 +22,9 @@ class Session extends ChangeNotifier {
   String? error;
   int? latency;
   bool get paired => _saved != null;
+  void sendPad(Map<String, dynamic> state) {
+    if (phase == Phase.connected) _link?.gamepad(state);
+  }
 
   Future<void> restore() async {
     final id = _generation;

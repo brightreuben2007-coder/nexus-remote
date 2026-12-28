@@ -1,0 +1,27 @@
+# Phase 2 · Play over Wi-Fi
+
+Open NEXUS Remote on Windows and the phone. After the phone displays the PC name and latency, tap **PAD**. Open the controller before launching a game so games that enumerate devices at startup can see it. The virtual Xbox 360 device stays available at neutral until the PC app closes.
+
+## Using the controls
+
+- Touch inside either stick well to set your thumb's resting point. Slide in any direction. The orange arc shows direction and the inner ring follows your thumb. The first 13% of travel is a radial dead zone.
+- Slide LT or RT downward for analogue pressure. A quick stationary tap gives a full pull for 55 ms. LB and RB are digital bumpers.
+- Slide around the D-pad for directions and diagonals. L3 and R3 are separate stick clicks. Use Start and Back directly.
+- Hold MENU for 600 ms to pause input, then choose RESUME or EXIT PAD. Layout editing and settings are disabled in this phase.
+- A landscape area of at least 550 × 270 logical pixels is required. Expand split-screen windows to keep targets separate.
+
+## S22 acceptance check
+
+Close games first. With PAD open, run joy.cpl on Windows, choose the virtual Xbox 360 controller and open Properties → Test. Check:
+
+1. Move both sticks to their limits and release. Check all four face buttons, both bumpers, both stick clicks, Start, Back and all D-pad directions.
+2. Slide each trigger separately through its range. Windows may display both triggers on a shared axis. Hold a stick, a trigger and A together, then release them separately.
+3. Hold input and switch apps. Repeat with a forced app close, then Wi-Fi loss. Check that Windows returns to neutral without a stuck button. Reconnect and confirm new touches work.
+4. Rotate in both landscape directions and check reach around the camera cutout. Test the Windows companion in wide and narrow windows.
+5. Report controls that are hard to reach and share a gamepad screenshot. Avoid sharing QR codes or pairing credentials.
+
+## Developer verification
+
+From desktop_agent, with games closed, run `.\.venv\Scripts\python.exe -m tests.check_xinput` to pair an isolated Dart client over loopback and read the resulting virtual device through XInput. This test uses temporary credentials. It does not test the phone's touchscreen or the Wi-Fi path.
+
+ViGEmBus is retired. This prototype uses the already installed driver and bundles only its client DLL. No driver is installed by opening the app. Do not use virtual controllers where a game's rules prohibit them.

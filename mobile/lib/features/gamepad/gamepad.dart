@@ -1,0 +1,311 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/theme/panel.dart';
+import '../connection/session.dart';
+import 'controls.dart';
+import 'paint.dart';
+
+class Gamepad extends StatefulWidget {
+  const Gamepad(this.session, {super.key});
+  final Session session;
+  @override
+  State<Gamepad> createState() => _GamepadState();
+}
+
+class _GamepadState extends State<Gamepad>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  static const display = MethodChannel('nexus/display');
+  final controls = Controls();
+  final sentPointers = <int>{};
+  final released = <String, int>{};
+  late final AnimationController rebound =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 80),
+      )..addListener(() {
+        if (mounted) {
+          setState(
+            () => released.removeWhere(
+              (_, at) => clock.elapsedMilliseconds - at >= 80,
+            ),
+          );
+        }
+      });
+  final pulses = <String, Timer>{};
+  final clock = Stopwatch()..start();
+  Timer? heartbeat, flush, menu;
+  int last = -10000;
+  bool paused = false, overlay = false;
+  Size? previous;
+  bool get online => widget.session.phase == Phase.connected;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.session.addListener(connection);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    display.invokeMethod<void>('awake', true);
+    send();
+    heartbeat = Timer.periodic(const Duration(milliseconds: 75), (_) {
+      if (controls.touches.isNotEmpty || controls.pulses.isNotEmpty) send();
+    });
+  }
+
+  void connection() {
+    if (!online) release();
+    if (mounted) setState(() {});
+  }
+
+  void send() {
+    if (!online || flush != null) return;
+    final delay = 8334 - (clock.elapsedMicroseconds - last);
+    if (delay > 0) {
+      flush = Timer(Duration(milliseconds: (delay + 999) ~/ 1000), () {
+        flush = null;
+        send();
+      });
+      return;
+    }
+    last = clock.elapsedMicroseconds;
+    sentPointers.addAll(controls.touches.keys);
+    widget.session.sendPad(controls.snapshot);
+  }
+
+  void release() {
+    menu?.cancel();
+    flush?.cancel();
+    flush = null;
+    for (final timer in pulses.values) {
+      timer.cancel();
+    }
+    pulses.clear();
+    controls.reset();
+    sentPointers.clear();
+    released.clear();
+    if (online) widget.session.sendPad(controls.snapshot);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    paused = state != AppLifecycleState.resumed;
+    if (paused) release();
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(connection);
+    WidgetsBinding.instance.removeObserver(this);
+    heartbeat?.cancel();
+    rebound.dispose();
+    release();
+    display.invokeMethod<void>('awake', false);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    super.dispose();
+  }
+
+  void down(PointerDownEvent e, Layout layout) {
+    if (paused || overlay || !online) return;
+    final zone = layout.hit(e.localPosition);
+    if (zone == null ||
+        !controls.down(e.pointer, zone, e.localPosition, e.timeStamp)) {
+      return;
+    }
+    HapticFeedback.selectionClick();
+    released.remove(zone.key);
+    if (zone.key == 'menu') {
+      menu = Timer(const Duration(milliseconds: 600), () {
+        release();
+        HapticFeedback.mediumImpact();
+        setState(() => overlay = true);
+      });
+    }
+    setState(() {});
+    send();
+  }
+
+  void up(PointerUpEvent e) {
+    final c = controls.touches.remove(e.pointer);
+    if (c == null) return;
+    final key = c.zone.key;
+    // A down/up pair may fit between two network ticks during stick motion.
+    if (!sentPointers.remove(e.pointer) &&
+        !const {
+          'lt',
+          'rt',
+          'menu',
+          'leftStick',
+          'rightStick',
+          'dpad',
+        }.contains(key)) {
+      controls.pulses.add(key);
+      pulses[key]?.cancel();
+      pulses[key] = Timer(const Duration(milliseconds: 24), () {
+        setState(() => controls.pulses.remove(key));
+        send();
+      });
+    }
+    released[key] = clock.elapsedMilliseconds;
+    rebound.forward(from: 0);
+    if (key == 'menu') menu?.cancel();
+    if ((key == 'lt' || key == 'rt') &&
+        !c.slid &&
+        (e.timeStamp - c.started).inMilliseconds < 220) {
+      controls.pulses.add(key);
+      pulses[key]?.cancel();
+      pulses[key] = Timer(const Duration(milliseconds: 55), () {
+        setState(() => controls.pulses.remove(key));
+        send();
+      });
+    }
+    setState(() {});
+    send();
+  }
+
+  Widget pauseMenu() => ColoredBox(
+    color: background.withAlpha(240),
+    child: Center(
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('NEXUS', style: label(32)),
+              const SizedBox(height: 12),
+              KeyFace(
+                primary: true,
+                action: () => setState(() => overlay = false),
+                child: Text('RESUME', style: label(20)),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (final title in ['EDIT LAYOUT', 'SETTINGS'])
+                    Expanded(
+                      child: KeyFace(child: Text(title, style: label(14))),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              KeyFace(
+                action: () => Navigator.pop(context),
+                child: Text('EXIT PAD', style: label(20)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final edges = MediaQuery.systemGestureInsetsOf(context);
+    return Scaffold(
+      body: SafeArea(
+        minimum: EdgeInsets.only(
+          left: math.max(4, edges.left),
+          right: math.max(4, edges.right),
+          bottom: math.max(4, edges.bottom),
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final size = box.biggest;
+            if (previous != null && previous != size) release();
+            previous = size;
+            if (size.width < 550 || size.height < 270) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Rotate your phone or expand the window.',
+                      style: body,
+                      textAlign: TextAlign.center,
+                    ),
+                    KeyFace(
+                      action: () => Navigator.pop(context),
+                      child: Text('EXIT PAD', style: label(20)),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final layout = Layout(size);
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (e) => down(e, layout),
+                  onPointerMove: (e) {
+                    if (!controls.touches.containsKey(e.pointer)) return;
+                    setState(() => controls.move(e.pointer, e.localPosition));
+                    send();
+                  },
+                  onPointerUp: up,
+                  onPointerCancel: (_) {
+                    release();
+                    setState(() {});
+                  },
+                  child: CustomPaint(
+                    painter: PadPainter(
+                      layout,
+                      controls,
+                      widget.session,
+                      lift: {
+                        for (final entry in released.entries)
+                          entry.key:
+                              (1 -
+                                      (clock.elapsedMilliseconds -
+                                              entry.value) /
+                                          80)
+                                  .clamp(0.0, 1.0),
+                      },
+                    ),
+                  ),
+                ),
+                if (!online)
+                  ColoredBox(
+                    color: background.withAlpha(235),
+                    child: Center(
+                      child: SizedBox(
+                        width: 260,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              widget.session.error == 'NO_DRIVER'
+                                  ? 'CHECK PC DRIVER'
+                                  : 'DISCONNECTED',
+                              style: label(24),
+                            ),
+                            KeyFace(
+                              action: () => Navigator.pop(context),
+                              child: Text('EXIT PAD', style: label(20)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                if (overlay) pauseMenu(),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

@@ -7,6 +7,7 @@ try {
     $options = @(
         '--onefile', '--windowed', '--name', 'NEXUS Remote',
         '--specpath', 'build', '--icon', "$PSScriptRoot\build\nexus.ico",
+        '--add-binary', "${PSScriptRoot}\.venv\Lib\site-packages\vgamepad\win\vigem\client\x64\ViGEmClient.dll:vgamepad/win/vigem/client/x64",
         '--add-data', "${PSScriptRoot}\build\nexus.ico:.",
         '--add-data', "${PSScriptRoot}\..\mobile\assets\fonts:fonts",
         'main.py'

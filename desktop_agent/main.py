@@ -65,6 +65,7 @@ async def monitor(window, agent, tls, pin):
 
 
 async def main():
+    ctypes.windll.user32.SetProcessDPIAware()
     folder = Path(os.environ["LOCALAPPDATA"]) / "NexusRemote"
     tls, pin = identity(folder)
     agent = Agent(Registry(folder))
@@ -89,6 +90,7 @@ async def main():
         root.destroy()
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
+        agent.controller.close()
 
 
 if __name__ == "__main__":

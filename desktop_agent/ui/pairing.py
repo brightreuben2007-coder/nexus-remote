@@ -6,8 +6,9 @@ import tkinter as tk
 import qrcode
 
 BG, PANEL, INK, ORANGE = "#161513", "#22211E", "#E6DCC8", "#FF6A00"
-MONO = ("IBM Plex Mono", 11)
-LABEL = ("Barlow Condensed", 15, "bold")
+MONO = ("IBM Plex Mono", -15)
+LABEL = ("Barlow Condensed", -20, "bold")
+MUTED, EDGE, WELL = "#9A9386", "#56524A", "#0F0E0D"
 
 
 class PairingWindow:
@@ -19,25 +20,74 @@ class PairingWindow:
         self.last_devices = None
         self.displayed = None
         root.title("NEXUS Remote")
-        root.configure(bg=BG, padx=24, pady=20)
-        root.protocol("WM_DELETE_WINDOW", self.stop)
+        root.configure(bg=BG)
+        root.minsize(380, 360)
+        self.viewport = tk.Canvas(root, bg=BG, highlightthickness=0)
+        bar = tk.Scrollbar(root, command=self.viewport.yview, width=10)
+        self.viewport.configure(yscrollcommand=bar.set)
+        self.bar = bar
+        self.viewport.pack(fill="both", expand=True)
+        root.bind(
+            "<MouseWheel>",
+            lambda e: self.viewport.yview_scroll(-int(e.delta / 120), "units"),
+        )
+        panel = tk.Frame(self.viewport, bg=BG, padx=20, pady=16)
+        item = self.viewport.create_window(0, 0, anchor="nw", window=panel)
+        panel.bind("<Configure>", self.scroll_bounds)
+        root.geometry(
+            f"{min(940, root.winfo_screenwidth() - 64)}x{min(650, root.winfo_screenheight() - 100)}"
+        )
+        root = panel
+        root.winfo_toplevel().protocol("WM_DELETE_WINDOW", self.stop)
+        header = tk.Frame(root, bg=BG)
+        header.pack(fill="x")
         tk.Label(
-            root,
-            text="NEXUS    /    PAIR YOUR PHONE",
+            header,
+            text="NEXUS",
             bg=BG,
             fg=INK,
-            font=("Barlow Condensed", 24, "bold"),
-        ).pack(anchor="w")
-        self.status = tk.Label(root, bg=BG, fg=ORANGE, font=MONO)
-        self.status.pack(anchor="w", pady=10)
+            font=("Barlow Condensed", -38, "bold"),
+        ).pack(side="left")
+        tk.Frame(header, bg=EDGE, height=2).pack(
+            side="left", fill="x", expand=True, padx=16
+        )
+        tk.Label(header, text="REMOTE", bg=BG, fg=MUTED, font=MONO).pack(side="right")
+        tk.Frame(root, bg=ORANGE, height=3, width=56).pack(anchor="w", pady=(2, 12))
+        self.activity = tk.Label(
+            root, bg=BG, fg=INK, font=LABEL, justify="left", anchor="w"
+        )
+        self.activity.pack(fill="x")
         body = tk.Frame(root, bg=BG)
-        body.pack(fill="both", expand=True)
-        self.qr = tk.Canvas(body, width=320, height=320, bg=PANEL, highlightthickness=0)
-        self.qr.pack(side="left", padx=(0, 24))
+        body.pack(fill="both", expand=True, pady=(16, 0))
+        scan = tk.Frame(body, bg=BG)
+        scan.grid(row=0, column=0, sticky="n")
+        tk.Label(scan, text="SCAN WITH YOUR PHONE", bg=BG, fg=INK, font=LABEL).pack(
+            anchor="w", pady=(0, 10)
+        )
+        self.qr = tk.Canvas(scan, width=320, height=320, bg=PANEL, highlightthickness=0)
+        self.qr.pack()
+        self.status = tk.Label(
+            scan, bg=BG, fg=ORANGE, font=MONO, wraplength=315, justify="left"
+        )
+        self.status.pack(anchor="w", pady=10)
         info = tk.Frame(body, bg=BG)
-        info.pack(side="right", fill="both", expand=True)
+        info.grid(row=0, column=1, sticky="nsew")
+        body.columnconfigure(0, weight=1)
+        self.body, self.info, self.item = body, info, item
+        self.viewport.bind("<Configure>", self.resize)
+        tk.Label(info, text="MANUAL PAIRING", bg=BG, fg=INK, font=LABEL).pack(
+            anchor="w", pady=(0, 10)
+        )
         self.details = tk.Label(
-            info, bg=BG, fg=INK, justify="left", width=39, anchor="w", font=MONO
+            info,
+            bg=WELL,
+            fg=INK,
+            justify="left",
+            width=1,
+            anchor="w",
+            font=MONO,
+            padx=12,
+            pady=12,
         )
         self.details.pack(fill="x")
         self.refresh = self.button(info, "NEW PAIRING CODE", self.registry.refresh)
@@ -49,13 +99,50 @@ class PairingWindow:
             bg=PANEL,
             fg=INK,
             selectbackground="#B94700",
-            height=4,
+            height=3,
+            highlightthickness=1,
+            highlightbackground=EDGE,
+            highlightcolor=ORANGE,
+            relief="flat",
+            borderwidth=0,
             font=MONO,
             exportselection=False,
         )
         self.listbox.pack(fill="x")
-        self.button(info, "REVOKE SELECTED", self.revoke)
+        self.remove = self.button(info, "REVOKE SELECTED", self.revoke)
+        self.remove.configure(state="disabled")
+        self.listbox.bind(
+            "<<ListboxSelect>>",
+            lambda _: self.remove.configure(
+                state="normal" if self.listbox.curselection() else "disabled"
+            ),
+        )
         self.offline("Checking private network...")
+
+    def scroll_bounds(self, event):
+        self.viewport.configure(scrollregion=self.viewport.bbox("all"))
+        bounds = self.viewport.bbox("all")
+        if bounds and bounds[3] > self.viewport.winfo_height():
+            if not self.bar.winfo_manager():
+                self.bar.pack(side="right", fill="y", before=self.viewport)
+        else:
+            self.bar.pack_forget()
+
+    def resize(self, event):
+        width = event.width
+        self.viewport.itemconfigure(self.item, width=width)
+        wide = width >= 820
+        self.info.grid_configure(
+            row=0 if wide else 1, column=1 if wide else 0, padx=(20 if wide else 0, 0)
+        )
+        self.body.columnconfigure(
+            1, weight=2 if wide else 0, minsize=425 if wide else 0
+        )
+        self.details.configure(
+            wraplength=max(200, min(380, width - (430 if wide else 72)))
+        )
+        self.activity.configure(wraplength=max(200, width - 48))
+        self.scroll_bounds(event)
 
     def button(self, parent, title, action):
         button = tk.Button(
@@ -65,7 +152,11 @@ class PairingWindow:
             bg=PANEL,
             fg=INK,
             activebackground="#B94700",
+            disabledforeground=MUTED,
             activeforeground=INK,
+            relief="flat",
+            cursor="hand2",
+            pady=6,
             font=LABEL,
         )
         button.pack(fill="x", pady=8)
@@ -92,8 +183,19 @@ class PairingWindow:
         self.refresh.configure(state="normal")
 
     def tick(self):
+        controller = self.agent.controller
+        connected = len(self.agent.clients)
+        pad = (
+            "DRIVER ERROR"
+            if controller.failed
+            else ("X360 READY" if controller.connected else "PAD STANDBY")
+        )
+        activity = f"{connected} CONNECTED    /    {pad}"
+        if self.activity.cget("text") != activity:
+            self.activity.configure(text=activity, fg=ORANGE if connected else MUTED)
         devices = list(self.registry.devices.values())
         if devices != self.last_devices:
+            self.remove.configure(state="disabled")
             self.listbox.delete(0, "end")
             for device in devices:
                 self.listbox.insert("end", device)
@@ -103,11 +205,12 @@ class PairingWindow:
         left = max(0, int(self.registry.expires - time.monotonic() + 0.999))
         code = self.registry.code if left else None
         status = (
-            f"SCAN TO PAIR   /   {left}s"
+            f"CODE EXPIRES    {left // 60:02d}:{left % 60:02d}"
             if code
-            else "CODE INACTIVE   /   REQUEST A NEW CODE"
+            else "CODE INACTIVE"
         )
-        self.status.configure(text=status)
+        if self.status.cget("text") != status:
+            self.status.configure(text=status)
         if code == self.displayed:
             return
         self.displayed = code
@@ -115,11 +218,17 @@ class PairingWindow:
         pin = self.endpoint["pin"]
         self.details.configure(
             text=(
-                f"{self.endpoint['ips'][0]} : {self.endpoint['port']}\n"
-                f"SHA-256\n{pin[:32]}\n{pin[32:]}\nCODE   {code or '--'}"
+                f"IP    {self.endpoint['ips'][0]}\nPORT  {self.endpoint['port']}\n"
+                f"\nSHA-256\n{pin[:32]}\n{pin[32:]}\n\nCODE  {code or '--'}"
             )
         )
         if not code:
+            self.qr.create_text(
+                160, 142, text="NEXUS", font=("Barlow Condensed", 30, "bold"), fill=INK
+            )
+            self.qr.create_text(
+                160, 186, text="NEW CODE TO PAIR", font=MONO, fill=ORANGE
+            )
             return
         qr = qrcode.QRCode(border=4)
         qr.add_data(json.dumps({**self.endpoint, "code": code}, separators=(",", ":")))

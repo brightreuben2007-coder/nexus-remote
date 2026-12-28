@@ -1,16 +1,16 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 1
-Last completed task: Installed the Windows executable and desktop shortcut. Observed a Wi-Fi connection from the S22 address.
-Next task: Confirm S22 reconnect after app restart and user acceptance before Phase 2.
+Phase: 2
+Last completed task: Installed the Windows and Android Phase 2 builds and verified Dart-to-XInput loopback.
+Next task: Confirm real S22 touches and Wi-Fi interruption in joy.cpl before Phase 3.
 
 ## Phases
 | Phase | Name | Status |
 |---|---|---|
 | 0 | Setup and driver check | Done |
-| 1 | Secure connection | Awaiting my test |
-| 2 | Gamepad core | Not started |
+| 1 | Secure connection | Done |
+| 2 | Gamepad core | Awaiting my test |
 | 3 | Gamepad quality | Not started |
 | 4 | Production gamepad backend | Not started |
 | 5 | Touchpad | Not started |
@@ -23,7 +23,7 @@ Next task: Confirm S22 reconnect after app restart and user acceptance before Ph
 | 12 | Screen mirroring | Not started |
 
 ## Manual tests waiting for me
-- [ ] Run docs/connection.md on the S22, including restart, revocation, manual pairing and large fonts.
+- [ ] Verify all controls on S22, simultaneous inputs and release on Wi-Fi loss.
 
 ## Decisions
 - 2026-12-28 Bring the Windows executable and desktop shortcut forward. Keep the installer and tray integration in Phase 10.
@@ -43,3 +43,4 @@ Next task: Confirm S22 reconnect after app restart and user acceptance before Ph
 - 2026-12-28 Verified debug APK and eight Python tests. Dart/Python loopback verified pairing, ping, reconnect and rejection of invalid credentials. No S22 connected. Phase 1 checkpoint tagged phase-1-connection.
 - 2026-12-28 Added adaptive, monochrome and legacy NEXUS icons. Verified APK icon references, installed on the S22 and confirmed process startup. Phone display and Wi-Fi pairing still need user verification.
 - 2026-12-28 Verified the standalone Windows app launched via desktop shortcut and bound the private listener. Retargeted the existing Private Wi-Fi rule. Observed two saved devices and one live connection. Eight Python and three Flutter tests, analysis and Dart interoperability passed.
+- 2026-12-28 User confirmed Phase 1 reconnect. Phase 2 adds the multi-touch controller and responsive Windows layout. Windows and S22 builds installed. Twelve Python and nine Flutter tests passed, with clean analysis and Ruff. Live Dart to XInput verified simultaneous sticks, trigger, A and neutral after timeout and disconnect. S22 locked during final check. See docs/gamepad.md. Checkpoint tagged phase-2-gamepad.

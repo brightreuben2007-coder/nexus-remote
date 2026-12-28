@@ -6,6 +6,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_remote/app.dart';
+import 'package:nexus_remote/features/gamepad/controls.dart';
+import 'package:nexus_remote/features/gamepad/gamepad.dart';
+import 'package:nexus_remote/features/gamepad/paint.dart';
 import 'package:nexus_remote/core/network/link.dart';
 import 'package:nexus_remote/features/connection/session.dart';
 
@@ -41,6 +44,115 @@ void main() {
       () => Endpoint.parse(json.replaceFirst('{', '{"extra":1,')),
       throwsA(isA<LinkError>()),
     );
+  });
+  for (final size in const [
+    Size(780, 360),
+    Size(550, 270),
+    Size(680, 320),
+    Size(840, 360),
+    Size(1024, 640),
+  ]) {
+    testWidgets('Pad geometry and multi-touch $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final layout = Layout(size);
+      final controls = Controls();
+      for (final a in layout.zones.values) {
+        expect(a.size.shortestSide, greaterThanOrEqualTo(48));
+        expect(
+          a.rect.left >= 0 &&
+              a.rect.top >= 0 &&
+              a.rect.right <= size.width &&
+              a.rect.bottom <= size.height,
+          isTrue,
+          reason: a.key,
+        );
+        for (final b in layout.zones.values) {
+          if (a == b) continue;
+          final overlap = a.round && b.round
+              ? (a.center - b.center).distance <
+                    (a.size.width + b.size.width) / 2
+              : a.rect.overlaps(b.rect);
+          expect(overlap, isFalse, reason: '${a.key} vs ${b.key}');
+        }
+      }
+      final stick = layout.zones['leftStick']!;
+      final trigger = layout.zones['rt']!;
+      final button = layout.zones['a']!;
+      controls.down(1, stick, stick.center, Duration.zero);
+      controls.move(1, stick.center + const Offset(1, 1));
+      expect(controls.snapshot['lx'], 0);
+      controls.move(1, stick.center + const Offset(42, -42));
+      controls.down(2, trigger, trigger.center, Duration.zero);
+      controls.move(2, trigger.center + Offset(0, trigger.size.height * .8));
+      controls.down(3, button, button.center, Duration.zero);
+      expect(controls.snapshot['lx'], closeTo(.707, .001));
+      expect(controls.snapshot['ly'], closeTo(.707, .001));
+      expect(controls.snapshot['rt'], closeTo(.5, .001));
+      expect(controls.buttons, contains('a'));
+      await tester.pumpWidget(
+        RepaintBoundary(
+          child: ColoredBox(
+            color: const Color(0xff161513),
+            child: CustomPaint(
+              painter: PadPainter(layout, controls, DemoSession()),
+            ),
+          ),
+        ),
+      );
+      await preview(tester, 'gamepad-${size.width.round()}');
+      controls.reset();
+      expect(controls.buttons, isEmpty);
+      expect(controls.snapshot['rt'], 0);
+    });
+  }
+  testWidgets('Raw pointer ownership, cancel, trigger tap, pause and menu', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(788, 364);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const channel = MethodChannel('nexus/display');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final session = DemoSession();
+    await tester.pumpWidget(MaterialApp(home: Gamepad(session)));
+    final stick = await tester.startGesture(const Offset(124, 130), pointer: 1);
+    await stick.moveBy(const Offset(50, 0));
+    final trigger = await tester.startGesture(
+      const Offset(718, 34),
+      pointer: 2,
+    );
+    await trigger.moveBy(const Offset(0, 44));
+    final a = await tester.startGesture(const Offset(667, 180), pointer: 3);
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(session.last['lx'], 1.0);
+    expect(session.last['rt'], greaterThan(.5));
+    expect(session.last['buttons'], contains('a'));
+    await a.cancel();
+    expect(session.last['lx'], 0);
+    expect(session.last['rt'], 0);
+    expect(session.last['buttons'], isEmpty);
+    await stick.up();
+    await trigger.up();
+    await tester.tapAt(const Offset(70, 34));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(session.last['lt'], 1);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(session.last['lt'], 0);
+    final b = await tester.startGesture(const Offset(721, 137));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    expect(session.last['buttons'], isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await b.up();
+    final menu = await tester.startGesture(const Offset(394, 170));
+    await tester.pump(const Duration(milliseconds: 610));
+    expect(find.text('EXIT PAD'), findsOneWidget);
+    await menu.up();
+    await tester.pumpWidget(const SizedBox());
   });
   for (final scale in [1.0, 1.6]) {
     testWidgets('Pairing and manual form at $scale', (tester) async {
@@ -90,6 +202,12 @@ Future<void> preview(WidgetTester tester, String name) async {
 }
 
 class DemoSession extends Session {
+  Map<String, dynamic> last = {};
+  @override
+  void sendPad(Map<String, dynamic> state) {
+    last = state;
+  }
+
   DemoSession() {
     phase = Phase.connected;
     pc = 'TEST-PC';

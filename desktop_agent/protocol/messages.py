@@ -1,6 +1,46 @@
 import json
 import re
 
+BUTTONS = {
+    "a",
+    "b",
+    "x",
+    "y",
+    "lb",
+    "rb",
+    "ls",
+    "rs",
+    "start",
+    "back",
+    "guide",
+    "up",
+    "down",
+    "left",
+    "right",
+}
+
+
+def snapshot(msg):
+    if msg.keys() != {"v", "type", "seq", "payload"}:
+        raise ValueError
+    seq, state = msg["seq"], msg["payload"]
+    if type(seq) is not int or not 0 <= seq < 2**63:
+        raise ValueError
+    if state.keys() != {"lx", "ly", "rx", "ry", "lt", "rt", "buttons"}:
+        raise ValueError
+    for axis in ("lx", "ly", "rx", "ry", "lt", "rt"):
+        low = 0 if axis in ("lt", "rt") else -1
+        if type(state[axis]) not in (int, float) or not low <= state[axis] <= 1:
+            raise ValueError
+    keys = state["buttons"]
+    if not isinstance(keys, list) or any(
+        not isinstance(k, str) or k not in BUTTONS for k in keys
+    ):
+        raise ValueError
+    if len(keys) != len(set(keys)):
+        raise ValueError
+    return "gamepad", (seq, state)
+
 
 def unique(pairs):
     result = dict(pairs)
@@ -13,10 +53,14 @@ def parse(raw):
     if not isinstance(raw, str) or len(raw.encode()) > 8192:
         raise ValueError
     msg = json.loads(raw, object_pairs_hook=unique)
-    if not isinstance(msg, dict) or msg.keys() != {"v", "type", "payload"}:
+    if not isinstance(msg, dict) or not {"v", "type", "payload"} <= msg.keys():
         raise ValueError
     kind, data = msg["type"], msg["payload"]
     if type(msg["v"]) is not int or msg["v"] != 1 or not isinstance(data, dict):
+        raise ValueError
+    if kind == "gamepad":
+        return snapshot(msg)
+    if len(msg) != 3:
         raise ValueError
     if kind == "ping" and not data:
         return kind, None

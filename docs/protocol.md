@@ -8,7 +8,9 @@ Each text frame contains exactly v (integer 1), type and payload. The first fram
 
 After authentication send ping with an empty payload every two seconds. The reply is pong with an empty payload. The phone uses a monotonic stopwatch for round-trip time. Reconnect delays double from one second up to 30 seconds. Denials use close code 4003. Malformed frames and policy violations close the connection. The server accepts up to 240 authenticated messages per second per connection. Binary input, duplicates, extra fields and unrecognized operations are rejected.
 
-## Future commands and input streams
+## Phase 2 gamepad and future commands
+
+Gamepad frames are enabled after authentication. Each frame adds a nonnegative integer seq below 2^63, strictly increasing on that connection. The payload requires exactly six numeric axes and a list of unique buttons from a, b, x, y, lb, rb, ls, rs, start, back, guide, up, down, left and right. Stale frames cannot refresh the watchdog. No reply is sent for input. A driver failure closes the connection with code 4010. The command and response examples below remain reserved for later phases.
 
 Version 1 uses authenticated WSS with pinned TLS. Reject unknown actions, fields and messages over 8 KB. Commands needing results use request IDs. Input streams receive no response.
 
@@ -18,7 +20,7 @@ Version 1 uses authenticated WSS with pinned TLS. Reject unknown actions, fields
 {"v":1,"type":"gamepad","seq":1,"payload":{"lx":0,"ly":0,"rx":0,"ry":0,"lt":0,"rt":0,"buttons":["a"]}}
 ```
 
-Send full snapshots on change at up to 120 Hz, repeating held inputs every 100 ms. Ignore stale sequence numbers within each connection. Reset to neutral after 300 ms without updates or on disconnect. Sticks range from −1 to 1 with right and up positive. Triggers range from 0 to 1.
+Send full snapshots on change at up to 120 Hz, with a held-input refresh every 75 ms. Ignore stale sequence numbers within each connection. Reset to neutral after 300 ms without updates or on disconnect. Sticks range from −1 to 1 with right and up positive. Triggers range from 0 to 1.
 
 ## Phase 12 only
 

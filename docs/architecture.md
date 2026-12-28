@@ -2,7 +2,7 @@
 
 The Flutter client connects over local Wi-Fi to a Python 3.12 agent in the logged-in Windows session. The Tk window and asyncio server share one event loop. Windows network discovery runs off that loop. The agent binds only to RFC 1918 IPv4 addresses on Private profiles and rechecks network membership periodically.
 
-The Phase 1 server accepts only pairing, authentication and authenticated ping. The standalone Phase 0 vgamepad check remains isolated from the server.
+After pairing or authentication, the server accepts ping and validated gamepad snapshots. The first snapshot creates the ViGEm device. A condition-variable watchdog runs independently of Tk and resets held inputs after 300 ms. The active sender owns the pad until neutral, timeout or disconnection. The controller backend supports an optional rumble callback. Phone rumble is deferred. The Phase 0 check remains separate.
 
 ## Future screen sharing
 

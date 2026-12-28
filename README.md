@@ -1,6 +1,8 @@
 # NEXUS Remote
 
-Android controller for Windows 10/11. Phase 1 adds secure local pairing, device revocation, reconnection and latency measurement. Phone gamepad input starts in Phase 2.
+Android controller for Windows 10/11. Pair over private Wi-Fi and open PAD for the landscape virtual Xbox 360 controller.
+
+[Use and test the gamepad](docs/gamepad.md)
 
 [Connect the S22](docs/connection.md) · [Design](docs/ui-design.md)
 

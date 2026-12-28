@@ -4,6 +4,8 @@ import socket
 import time
 from ipaddress import ip_address
 
+from gamepad.controller import Controller
+from gamepad.vigem_backend import ViGEmBackend
 from protocol.messages import encode, parse
 from server.authentication import digest
 from websockets.asyncio.server import serve
@@ -11,7 +13,8 @@ from websockets.exceptions import ConnectionClosed
 
 
 class Agent:
-    def __init__(self, registry):
+    def __init__(self, registry, backend=None):
+        self.controller = Controller(backend or ViGEmBackend())
         self.registry = registry
         self.clients = {}
 
@@ -19,6 +22,7 @@ class Agent:
         self.registry.revoke(label)
         for ws, name in list(self.clients.items()):
             if name == label:
+                self.controller.release(ws)
                 await ws.close(4003, "REVOKED")
 
     async def handle(self, ws):
@@ -42,6 +46,7 @@ class Agent:
             self.clients[ws] = label
             await ws.send(encode("ready", device=label, **reply))
             start, count = time.monotonic(), 0
+            last_seq = -1
             async for raw in ws:
                 if time.monotonic() - start >= 1:
                     start, count = time.monotonic(), 0
@@ -49,7 +54,18 @@ class Agent:
                 if count > 240 or digest(token) not in self.registry.devices:
                     await ws.close(1008)
                     return
-                if parse(raw)[0] != "ping":
+                kind, value = parse(raw)
+                if kind == "gamepad":
+                    seq, state = value
+                    if seq > last_seq:
+                        last_seq = seq
+                        try:
+                            self.controller.apply(ws, state)
+                        except RuntimeError:
+                            await ws.close(4010, "NO_DRIVER")
+                            return
+                    continue
+                if kind != "ping":
                     raise ValueError
                 await ws.send(encode("pong"))
         except PermissionError as exc:
@@ -62,6 +78,7 @@ class Agent:
         except ConnectionClosed:
             pass
         finally:
+            self.controller.release(ws)
             self.clients.pop(ws, None)
 
     def listen(self, host, port, context):

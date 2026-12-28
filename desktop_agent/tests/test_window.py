@@ -2,6 +2,7 @@ import tempfile
 import tkinter as tk
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from server.authentication import Registry
 from server.websocket_server import Agent
@@ -16,16 +17,19 @@ class WindowTest(unittest.TestCase):
             root.withdraw()
             self.addCleanup(root.destroy)
             window = PairingWindow(root, Agent(registry))
+            for width, column in ((940, 1), (380, 0), (1200, 1)):
+                window.resize(SimpleNamespace(width=width))
+                self.assertEqual(window.info.grid_info()["column"], column)
             window.online(["192.168.1.2"], 48761, "a" * 64)
             window.tick()
             self.assertGreater(len(window.qr.find_all()), 100)
             _, label = registry.pair(registry.code)
             window.tick()
-            self.assertFalse(window.qr.find_all())
+            self.assertEqual(len(window.qr.find_all()), 2)
             self.assertEqual(window.listbox.get(0), label)
             registry.refresh()
             registry.expires = 0
             window.tick()
-            self.assertFalse(window.qr.find_all())
+            self.assertEqual(len(window.qr.find_all()), 2)
             window.offline("Offline")
             self.assertIsNone(registry.code)
