@@ -2,7 +2,7 @@
 
 ## Current position
 Phase: 1
-Last completed task: Installed and launched the custom-icon debug build on the S22.
+Last completed task: Verified the PC listener and S22 are on the same home subnet.
 Next task: S22 acceptance on trusted private Wi-Fi. Wait for confirmation before Phase 2.
 
 ## Phases
@@ -33,7 +33,7 @@ Next task: S22 acceptance on trusted private Wi-Fi. Wait for confirmation before
 ## Known issues and blockers
 - ViGEmBus is retired.
 - On Windows use the short Flutter SDK path in docs/connection.md to avoid native hook errors.
-- Wi-Fi reported Public during development. No network profile or firewall changes made.
+- Home Wi-Fi approved and set to Private. Agent firewall rule restricted to Private Wi-Fi, local subnet and TCP 48761. Public access remains disabled.
 
 ## Session log
 - 2026-12-24 Created Android scaffold and Python environment. Neutral controller connected. Two Python tests and one Flutter test passed. Flutter analysis clean. Commit 6aa8617.
