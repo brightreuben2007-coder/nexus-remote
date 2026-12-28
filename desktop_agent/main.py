@@ -2,6 +2,7 @@ import asyncio
 import ctypes
 import os
 import subprocess
+import sys
 import tkinter as tk
 from ipaddress import ip_address, ip_network
 from pathlib import Path
@@ -67,10 +68,14 @@ async def main():
     folder = Path(os.environ["LOCALAPPDATA"]) / "NexusRemote"
     tls, pin = identity(folder)
     agent = Agent(Registry(folder))
-    fonts = Path(__file__).resolve().parents[1] / "mobile/assets/fonts"
+    base = Path(__file__).resolve().parent
+    packaged = getattr(sys, "frozen", False)
+    fonts = base / "fonts" if packaged else base.parent / "mobile/assets/fonts"
     for font in fonts.glob("*.ttf"):
         ctypes.windll.gdi32.AddFontResourceExW(str(font), 16, 0)
     root = tk.Tk()
+    if packaged:
+        root.iconbitmap(str(base / "nexus.ico"))
     window = PairingWindow(root, agent)
     task = asyncio.create_task(monitor(window, agent, tls, pin))
     try:

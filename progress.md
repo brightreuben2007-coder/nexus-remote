@@ -2,8 +2,8 @@
 
 ## Current position
 Phase: 1
-Last completed task: Verified the PC listener and S22 are on the same home subnet.
-Next task: S22 acceptance on trusted private Wi-Fi. Wait for confirmation before Phase 2.
+Last completed task: Installed the Windows executable and desktop shortcut. Observed a Wi-Fi connection from the S22 address.
+Next task: Confirm S22 reconnect after app restart and user acceptance before Phase 2.
 
 ## Phases
 | Phase | Name | Status |
@@ -26,6 +26,7 @@ Next task: S22 acceptance on trusted private Wi-Fi. Wait for confirmation before
 - [ ] Run docs/connection.md on the S22, including restart, revocation, manual pairing and large fonts.
 
 ## Decisions
+- 2026-12-28 Bring the Windows executable and desktop shortcut forward. Keep the installer and tray integration in Phase 10.
 - 2026-12-24 Apply docs/ui-design.md to every screen from Phase 1 onward. The text takes precedence over images.
 - 2026-12-24 Schedule screen mirroring after Phase 11 unless explicitly moved earlier. Preserve authenticated routing and per-device permissions.
 - 2026-12-24 Reuse the installed ViGEmBus driver. Disabled bundled MSI.
@@ -41,3 +42,4 @@ Next task: S22 acceptance on trusted private Wi-Fi. Wait for confirmation before
 - 2026-12-24 Received phone references and approval for Windows and inline manual layouts. Implemented secure pairing with Python websockets and Dart HttpClient. Three Flutter tests passed and analysis was clean. Reviewed 100% and 160% previews.
 - 2026-12-28 Verified debug APK and eight Python tests. Dart/Python loopback verified pairing, ping, reconnect and rejection of invalid credentials. No S22 connected. Phase 1 checkpoint tagged phase-1-connection.
 - 2026-12-28 Added adaptive, monochrome and legacy NEXUS icons. Verified APK icon references, installed on the S22 and confirmed process startup. Phone display and Wi-Fi pairing still need user verification.
+- 2026-12-28 Verified the standalone Windows app launched via desktop shortcut and bound the private listener. Retargeted the existing Private Wi-Fi rule. Observed two saved devices and one live connection. Eight Python and three Flutter tests, analysis and Dart interoperability passed.

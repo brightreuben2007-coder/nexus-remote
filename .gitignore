@@ -11,3 +11,5 @@ key.properties
 .android-build*.log
 devices.json
 devices.tmp
+desktop_agent/build/
+desktop_agent/dist/
