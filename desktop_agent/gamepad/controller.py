@@ -9,9 +9,15 @@ class Controller:
 
     def __init__(self, backend: GamepadBackend):
         self.backend = backend
+        self.feedback_target = None
+        self.motors = (0, 0)
         self.owner = self.deadline = self.worker = None
         self.connected = self.failed = self.closed = False
         self.condition = threading.Condition()
+
+    def _rumble(self, large, small):
+        # Native ViGEm callback. Never touch asyncio or Tk on this thread.
+        self.motors = (int(large), int(small))
 
     def apply(self, sender, state):
         with self.condition:
@@ -19,8 +25,11 @@ class Controller:
                 return
             try:
                 if not self.connected:
-                    self.backend.connect()
+                    self.backend.connect(self._rumble)
                     self.connected = True
+                if self.feedback_target is not sender:
+                    self.motors = (0, 0)
+                    self.feedback_target = sender
                 self.backend.set_state(state)
                 self.failed = False
             except (ImportError, RuntimeError, OSError, AssertionError, ValueError):
@@ -47,6 +56,7 @@ class Controller:
 
     def _reset(self):
         self.owner = self.deadline = None
+        self.motors = (0, 0)
         try:
             self.backend.reset()
         except (RuntimeError, OSError, AssertionError, ValueError):
@@ -59,6 +69,9 @@ class Controller:
 
     def release(self, sender):
         with self.condition:
+            if sender is self.feedback_target:
+                self.feedback_target = None
+                self.motors = (0, 0)
             if sender is self.owner:
                 self._reset()
                 self.condition.notify()
@@ -66,6 +79,7 @@ class Controller:
     def close(self):
         with self.condition:
             self.closed = True
+            self.feedback_target = None
             self.condition.notify()
             self.backend.disconnect()
         if self.worker:

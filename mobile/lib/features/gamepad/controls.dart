@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'profiles.dart';
+
 class Zone {
   final String key;
   final Offset center;
@@ -17,7 +19,10 @@ class Layout {
   final Size size;
   final Map<String, Zone> zones = {};
   late final double scale;
-  Layout(this.size) {
+  late final Rect status;
+  final opacity = <String, double>{};
+  bool fallback = false;
+  Layout(this.size, [PadProfile? profile]) {
     final w = size.width, h = size.height;
     scale = math.min(w / 780, h / 360);
     final s = scale;
@@ -112,7 +117,60 @@ class Layout {
         true,
       );
     }
+    status = Rect.fromCenter(
+      center: Offset(w / 2, zones['lt']!.center.dy),
+      width: math.min(w - 2 * zones['lb']!.rect.right - 16, 240 * s),
+      height: 36 * s.clamp(.9, 1.5),
+    );
+    if (profile != null && profile.placements.isNotEmpty) {
+      final original = Map<String, Zone>.of(zones);
+      for (final entry in profile.placements.entries) {
+        final base = original[entry.key];
+        if (base == null) continue;
+        final p = entry.value;
+        opacity[entry.key] = p.opacity;
+        zones[entry.key] = Zone(
+          entry.key,
+          Offset(p.x * w, p.y * h),
+          Size(
+            math.max(48, base.size.width * p.scale),
+            math.max(48, base.size.height * p.scale),
+          ),
+          base.round,
+        );
+      }
+      if (zones.values.any((z) => !fits(z))) {
+        fallback = true;
+        zones
+          ..clear()
+          ..addAll(original);
+      }
+    }
   }
+
+  bool fits(Zone z) {
+    final r = z.rect;
+    if (r.left < -.001 ||
+        r.top < -.001 ||
+        r.right > size.width + .001 ||
+        r.bottom > size.height + .001 ||
+        r.overlaps(status)) {
+      return false;
+    }
+    for (final other in zones.values) {
+      if (other.key == z.key) continue;
+      if (z.round && other.round) {
+        if ((z.center - other.center).distance + .001 <
+            (z.size.width + other.size.width) / 2) {
+          return false;
+        }
+      } else if (r.overlaps(other.rect)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   Zone? hit(Offset p) {
     for (final z in zones.values) {
       if (z.contains(p)) return z;
@@ -132,6 +190,7 @@ class Contact {
 }
 
 class Controls {
+  PadProfile profile = PadProfile();
   final Map<int, Contact> touches = {};
   final Set<String> pulses = {};
   Contact? contact(String key) {
@@ -155,12 +214,15 @@ class Controls {
     final delta = p - c.origin;
     if (key.endsWith('Stick')) {
       final distance = delta.distance / (c.zone.size.width * .34);
-      const dead = .13;
+      final dead = profile.deadZone;
       c.vector = distance <= dead
           ? Offset.zero
           : delta /
                 delta.distance *
-                ((distance - dead) / (1 - dead)).clamp(0.0, 1.0);
+                ((distance - dead) / (1 - dead) * profile.sensitivity).clamp(
+                  0.0,
+                  1.0,
+                );
     } else if (key == 'dpad') {
       final v = (p - c.zone.center) / (c.zone.size.width / 2);
       c.vector = v.distance < .16 ? Offset.zero : v / v.distance;

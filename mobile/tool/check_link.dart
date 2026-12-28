@@ -33,6 +33,15 @@ Future<void> main() async {
   await reject(endpoint(pin, 'a' * 43, saved: true), 'UNAUTHORIZED');
   final second = await Link.open(endpoint(pin, token, saved: true));
   await second.ping();
+  if (input['measure'] == true) {
+    for (var i = 0; i < 30; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await second.ping();
+    }
+    stdout.writeln(
+      '30 loopback samples: mean RTT ${second.timing.average!.toStringAsFixed(2)} ms, jitter ${second.timing.jitter!.toStringAsFixed(2)} ms',
+    );
+  }
   if (input['gamepad'] == true) {
     final state = <String, dynamic>{
       'lx': 0,

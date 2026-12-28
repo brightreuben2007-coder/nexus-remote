@@ -23,7 +23,9 @@ async def check():
                 cwd="../mobile",
                 stdin=asyncio.subprocess.PIPE,
             )
-            data = json.dumps({"pin": pin, "port": port, "code": registry.code})
+            data = json.dumps(
+                {"pin": pin, "port": port, "code": registry.code, "measure": True}
+            )
             await asyncio.wait_for(proc.communicate((data + "\n").encode()), 60)
             if proc.returncode:
                 raise SystemExit(proc.returncode)

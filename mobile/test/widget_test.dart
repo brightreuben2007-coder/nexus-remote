@@ -9,6 +9,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:nexus_remote/core/theme/accent.dart';
 import 'package:nexus_remote/app.dart';
 import 'package:nexus_remote/features/gamepad/controls.dart';
+import 'package:nexus_remote/features/gamepad/editor.dart';
+import 'package:nexus_remote/features/gamepad/profiles.dart';
+import 'package:nexus_remote/core/network/timing.dart';
 import 'package:nexus_remote/features/gamepad/gamepad.dart';
 import 'package:nexus_remote/features/gamepad/paint.dart';
 import 'package:nexus_remote/core/network/link.dart';
@@ -16,6 +19,88 @@ import 'package:nexus_remote/features/connection/session.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('Mean RTT and mean adjacent jitter use a rolling 30 samples', () {
+    final t = Timing();
+    expect(t.jitter, isNull);
+    t.add(1000);
+    t.add(5000);
+    t.add(3000);
+    expect(t.average, 3);
+    expect(t.jitter, 3);
+    for (var i = 0; i < 30; i++) {
+      t.add(2500);
+    }
+    expect(t.count, 30);
+    expect(t.average, 2.5);
+    expect(t.jitter, 0);
+  });
+  test('Stored slots are independent and unsafe positions fall back', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final profiles = Profiles()..active = 1;
+    final p = profiles.current;
+    p.sensitivity = 1.5;
+    p.deadZone = .25;
+    p.rumble = 0;
+    p.placements['a'] = const Placement(.65, .65, 1.1, .55);
+    await profiles.save();
+    final loaded = await Profiles.load();
+    expect(loaded.active, 1);
+    expect(loaded.current.sensitivity, 1.5);
+    expect(loaded.current.rumble, 0);
+    expect(loaded.slots[0].placements, isEmpty);
+    const size = Size(780, 360);
+    final layout = Layout(size, loaded.current);
+    expect(layout.fallback, isFalse);
+    expect(layout.opacity['a'], .55);
+    expect(layout.hit(const Offset(507, 234))?.key, 'a');
+    final stick = layout.zones['leftStick']!;
+    final controls = Controls()..profile = loaded.current;
+    controls.down(1, stick, stick.center, Duration.zero);
+    controls.move(1, stick.center + const Offset(10, 0));
+    expect(controls.snapshot['lx'], 0);
+    controls.move(1, stick.center + const Offset(33.15, 0));
+    expect(controls.snapshot['lx'], closeTo(1, .001));
+    p.placements['a'] = const Placement(.5, .47, 1, 1);
+    expect(Layout(size, p).fallback, isTrue);
+    p.placements['a'] = const Placement(.01, .99, 1, 1);
+    expect(Layout(size, p).fallback, isTrue);
+  });
+  testWidgets('Editor drags a control, previews opacity and saves a copy', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(780, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final initial = PadProfile();
+    PadProfile? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PadEditor(
+            initial: initial,
+            session: DemoSession(),
+            cancel: () {},
+            save: (p) async {
+              result = p;
+              return true;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.dragFrom(const Offset(663, 180), const Offset(-90, 10));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SIZE'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Slider));
+    await tester.pumpAndSettle();
+    await preview(tester, 'editor');
+    await tester.tap(find.text('SAVE'));
+    await tester.pumpAndSettle();
+    expect(initial.placements, isEmpty);
+    expect(result!.placements['a']!.x, lessThan(.82));
+    expect(result!.placements['a']!.opacity, lessThan(1));
+  });
   setUpAll(() async {
     final titles = FontLoader('Barlow')
       ..addFont(rootBundle.load('assets/fonts/BarlowCondensed-Bold.ttf'))
@@ -238,7 +323,7 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final awake = <bool>[];
     messenger.setMockMethodCallHandler(display, (call) async {
-      awake.add(call.arguments as bool);
+      if (call.method == 'awake') awake.add(call.arguments as bool);
       return null;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(display, null));
@@ -258,6 +343,22 @@ void main() {
     expect(find.text('EXIT PAD'), findsNothing);
     await tester.pump(const Duration(milliseconds: 20));
     await menu.up();
+    await tester.tap(find.text('PROFILES & TUNING'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('SLOT 02'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SLOT 02'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect((await Profiles.load()).active, 1);
+    await tester.ensureVisible(find.text('EDIT LAYOUT'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('EDIT LAYOUT'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PadEditor), findsOneWidget);
+    await tester.tap(find.text('CANCEL'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('EXIT PAD'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('EXIT PAD'));
     await tester.pumpAndSettle();
     expect(find.byType(Gamepad), findsNothing);

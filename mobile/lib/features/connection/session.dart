@@ -21,6 +21,9 @@ class Session extends ChangeNotifier {
   String device = '';
   String? error;
   int? latency;
+  double? get jitter => _link?.timing.jitter;
+  double? get meanLatency => _link?.timing.average;
+  void Function(int, int)? onRumble;
   bool get paired => _saved != null;
   void sendPad(Map<String, dynamic> state) {
     if (phase == Phase.connected) _link?.gamepad(state);
@@ -73,6 +76,9 @@ class Session extends ChangeNotifier {
         return;
       }
       _link = link;
+      link.onRumble = (large, small) {
+        if (id == _generation) onRumble?.call(large, small);
+      };
       if (!endpoint.saved) {
         final data = endpoint.store(link.token);
         try {

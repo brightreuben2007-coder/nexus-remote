@@ -27,3 +27,9 @@ Send full snapshots on change at up to 120 Hz, with a held-input refresh every 7
 Until Phase 12, reject all screen actions and keep the 8 KB limit. Future actions are screen.start, screen.stop, screen.offer, screen.answer, screen.ice, screen.list_monitors and screen.pointer. Require per-device permission and use the existing authenticated WSS connection for signalling. No second unauthenticated port or external signalling, STUN or TURN server.
 
 Only validated screen.offer and screen.answer messages may use up to 64 KB in Phase 12. Keep the 8 KB limit for every other message.
+
+## Controller feedback
+
+After authentication the server may send an unsolicited `rumble` event with integer payload fields `large` and `small` in the range 0 to 255. A pair of zeros stops vibration. Feedback never satisfies a pending ping. Only the current controller client receives motor updates.
+
+The phone replaces pending snapshots with the newest state while writing. The server coalesces pending snapshots and flushes before pong. TCP_NODELAY is enabled on the server.

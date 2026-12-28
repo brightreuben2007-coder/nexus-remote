@@ -10,6 +10,8 @@ import '../../core/theme/accent_picker.dart';
 import '../connection/session.dart';
 import 'controls.dart';
 import 'paint.dart';
+import 'profiles.dart';
+import 'editor.dart';
 
 class Gamepad extends StatefulWidget {
   const Gamepad(this.session, {super.key, this.nowMicros});
@@ -28,6 +30,59 @@ class _GamepadState extends State<Gamepad>
     });
   static const display = MethodChannel('nexus/display');
   final controls = Controls();
+  Profiles profiles = Profiles();
+  bool editing = false, tuning = false;
+  String? storageError;
+  Timer? writeTimer;
+  bool motorActive = false;
+  Future<void> writes = Future.value();
+
+  bool loadingProfiles = true;
+
+  Future<void> restoreProfiles() async {
+    try {
+      final loaded = await Profiles.load();
+      if (!mounted) return;
+      setState(() {
+        profiles = loaded;
+        controls.profile = profiles.current;
+      });
+    } catch (_) {
+      if (mounted) setState(() => storageError = 'Profile storage unavailable');
+    } finally {
+      loadingProfiles = false;
+    }
+  }
+
+  Future<bool> persist() async {
+    writeTimer?.cancel();
+    final action = writes.then((_) => profiles.save());
+    writes = action.catchError((Object _) {});
+    try {
+      await action;
+      if (mounted) setState(() => storageError = null);
+      return true;
+    } catch (_) {
+      if (mounted) setState(() => storageError = 'Could not save profile');
+      return false;
+    }
+  }
+
+  void changed() {
+    setState(() => controls.profile = profiles.current);
+    writeTimer?.cancel();
+    writeTimer = Timer(const Duration(milliseconds: 220), persist);
+  }
+
+  void rumble(int large, int small) {
+    final power = paused || overlay || !online
+        ? 0
+        : (math.max(large, small) * controls.profile.rumble).round();
+    if (power == 0 && !motorActive) return;
+    motorActive = power > 0;
+    display.invokeMethod<void>('rumble', power);
+  }
+
   final sentPointers = <int>{};
   final released = <String, int>{};
   late final AnimationController rebound =
@@ -54,6 +109,8 @@ class _GamepadState extends State<Gamepad>
   @override
   void initState() {
     super.initState();
+    restoreProfiles();
+    widget.session.onRumble = rumble;
     WidgetsBinding.instance.addObserver(this);
     widget.session.addListener(connection);
     accentPreference.addListener(refreshTheme);
@@ -93,6 +150,7 @@ class _GamepadState extends State<Gamepad>
   }
 
   void release() {
+    rumble(0, 0);
     menu?.cancel();
     hold.stop();
     flush?.cancel();
@@ -116,6 +174,8 @@ class _GamepadState extends State<Gamepad>
 
   @override
   void dispose() {
+    widget.session.onRumble = null;
+    if (writeTimer?.isActive ?? false) unawaited(persist());
     widget.session.removeListener(connection);
     accentPreference.removeListener(refreshTheme);
     WidgetsBinding.instance.removeObserver(this);
@@ -130,7 +190,7 @@ class _GamepadState extends State<Gamepad>
   }
 
   void down(PointerDownEvent e, Layout layout) {
-    if (paused || overlay || !online) return;
+    if (loadingProfiles || paused || overlay || !online) return;
     final zone = layout.hit(e.localPosition);
     if (zone == null ||
         !controls.down(e.pointer, zone, e.localPosition, e.timeStamp)) {
@@ -213,7 +273,29 @@ class _GamepadState extends State<Gamepad>
                 child: Text('EXIT PAD', style: label(20)),
               ),
               const SizedBox(height: 8),
+              KeyFace(
+                action: () => setState(() => tuning = !tuning),
+                child: Text(
+                  tuning ? 'CLOSE TUNING' : 'PROFILES & TUNING',
+                  style: label(18),
+                ),
+              ),
+              if (tuning)
+                Tuning(
+                  profiles,
+                  edit: () => setState(() => editing = true),
+                  changed: changed,
+                  disabled: false,
+                ),
+              if (storageError != null) Text(storageError!, style: body),
+              const SizedBox(height: 8),
               const AccentPicker(),
+              const SizedBox(height: 8),
+              Text(
+                'RTT ${widget.session.meanLatency?.toStringAsFixed(1) ?? '--'} ms   JITTER ${widget.session.jitter?.toStringAsFixed(1) ?? '--'} ms',
+                style: body,
+                textAlign: TextAlign.center,
+              ),
             ],
           ),
         ),
@@ -254,7 +336,29 @@ class _GamepadState extends State<Gamepad>
                 ),
               );
             }
-            final layout = Layout(size);
+            final layout = Layout(size, profiles.current);
+            if (editing) {
+              return PadEditor(
+                initial: profiles.current,
+                session: widget.session,
+                cancel: () => setState(() => editing = false),
+                save: (draft) async {
+                  final old = profiles.current;
+                  profiles.slots[profiles.active] = draft;
+                  if (!await persist()) {
+                    profiles.slots[profiles.active] = old;
+                    return false;
+                  }
+                  if (mounted) {
+                    setState(() {
+                      controls.profile = draft;
+                      editing = false;
+                    });
+                  }
+                  return true;
+                },
+              );
+            }
             return Stack(
               fit: StackFit.expand,
               children: [

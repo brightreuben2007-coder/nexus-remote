@@ -251,14 +251,9 @@ class PadPainter extends CustomPainter {
   }
 
   void status(Size size) {
-    final center = Offset(size.width / 2, layout.zones['lt']!.center.dy);
-    final available = size.width - 2 * layout.zones['lb']!.rect.right - 16;
-    final w = math.min(available, 240 * s);
-    final r = Rect.fromCenter(
-      center: center,
-      width: w,
-      height: 36 * s.clamp(.9, 1.5),
-    );
+    final r = layout.status;
+    final center = r.center;
+    final w = r.width;
     canvas.drawPath(cut(r, 6), line(outline));
     canvas.drawCircle(
       Offset(r.left + 16, center.dy),
@@ -292,6 +287,13 @@ class PadPainter extends CustomPainter {
     s = layout.scale;
     status(size);
     for (final z in layout.zones.values) {
+      final opacity = layout.opacity[z.key] ?? 1.0;
+      if (opacity < 1) {
+        canvas.saveLayer(
+          z.rect.inflate(8),
+          Paint()..color = ink.withValues(alpha: opacity),
+        );
+      }
       if (z.key.endsWith('Stick')) {
         stick(z);
       } else if (z.key == 'dpad') {
@@ -299,6 +301,7 @@ class PadPainter extends CustomPainter {
       } else {
         key(z);
       }
+      if (opacity < 1) canvas.restore();
     }
   }
 

@@ -94,10 +94,12 @@ class Connection(unittest.IsolatedAsyncioTestCase):
             await ws.send(encode("pair", code=self.registry.code))
             token = json.loads(await ws.recv())["payload"]["token"]
             for seq in [3, 3, 2, 5]:
-                await ws.send(frame(seq))
+                await ws.send(frame(seq, lt=seq / 10))
             await ws.send(encode("ping"))
             self.assertEqual(await ws.recv(), encode("pong"))
-            self.assertEqual(self.backend.set_state.call_count, 2)
+            self.assertEqual(self.backend.set_state.call_args.args[0]["lt"], 0.5)
+            self.assertLessEqual(self.backend.set_state.call_count, 2)
+            count = self.backend.set_state.call_count
         async with self.open() as ws:
             await ws.send(encode("auth", token=token))
             await ws.recv()
@@ -105,7 +107,27 @@ class Connection(unittest.IsolatedAsyncioTestCase):
             await ws.send(frame(0))
             await ws.send(encode("ping"))
             await ws.recv()
-            self.assertEqual(self.backend.set_state.call_count, 3)
+            self.assertEqual(self.backend.set_state.call_count, count + 1)
+
+    async def test_rumble_and_stop(self):
+        import asyncio
+
+        async with self.open() as ws:
+            await ws.send(encode("pair", code=self.registry.code))
+            await ws.recv()
+            await ws.send(frame(1))
+            await ws.send(encode("ping"))
+            self.assertEqual(await ws.recv(), encode("pong"))
+            notify = self.backend.connect.call_args.args[0]
+            await asyncio.to_thread(notify, 120, 45)
+            self.assertEqual(
+                await asyncio.wait_for(ws.recv(), 1),
+                encode("rumble", large=120, small=45),
+            )
+            notify(0, 0)
+            self.assertEqual(
+                await asyncio.wait_for(ws.recv(), 1), encode("rumble", large=0, small=0)
+            )
 
     async def test_code_rotation_and_limit(self):
         old = self.registry.code

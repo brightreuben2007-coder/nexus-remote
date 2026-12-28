@@ -25,7 +25,50 @@ class Agent:
                 self.controller.release(ws)
                 await ws.close(4003, "REVOKED")
 
+    async def feedback(self, ws):
+        previous = (0, 0)
+        try:
+            while ws in self.clients:
+                current = (
+                    self.controller.motors
+                    if self.controller.feedback_target is ws
+                    else (0, 0)
+                )
+                if current != previous or any(current):
+                    await ws.send(encode("rumble", large=current[0], small=current[1]))
+                    previous = current
+                await asyncio.sleep(0.065)
+        except ConnectionClosed:
+            return
+
     async def handle(self, ws):
+        sock = ws.transport.get_extra_info("socket")
+        if sock is not None and not sock.getsockopt(
+            socket.IPPROTO_TCP, socket.TCP_NODELAY
+        ):
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        feedback = None
+        pending = None
+        scheduled = None
+
+        def flush():
+            nonlocal pending, scheduled
+            if scheduled:
+                scheduled.cancel()
+                scheduled = None
+            state, pending = pending, None
+            if (
+                state is None
+                or ws not in self.clients
+                or digest(token) not in self.registry.devices
+            ):
+                return
+            try:
+                self.controller.apply(ws, state)
+            except RuntimeError:
+                self.clients.pop(ws, None)
+                asyncio.create_task(ws.close(4010, "NO_DRIVER"))
+
         address = ip_address(ws.remote_address[0])
         if not address.is_private or ws.request.path != "/":
             await ws.close(1008)
@@ -59,14 +102,15 @@ class Agent:
                     seq, state = value
                     if seq > last_seq:
                         last_seq = seq
-                        try:
-                            self.controller.apply(ws, state)
-                        except RuntimeError:
-                            await ws.close(4010, "NO_DRIVER")
-                            return
+                        pending = state
+                        if scheduled is None:
+                            scheduled = asyncio.get_running_loop().call_soon(flush)
+                        if feedback is None:
+                            feedback = asyncio.create_task(self.feedback(ws))
                     continue
                 if kind != "ping":
                     raise ValueError
+                flush()
                 await ws.send(encode("pong"))
         except PermissionError as exc:
             reason = str(exc)
@@ -78,8 +122,14 @@ class Agent:
         except ConnectionClosed:
             pass
         finally:
+            if scheduled:
+                scheduled.cancel()
+            if feedback:
+                feedback.cancel()
             self.controller.release(ws)
             self.clients.pop(ws, None)
+            if feedback:
+                await asyncio.gather(feedback, return_exceptions=True)
 
     def listen(self, host, port, context):
         logger = logging.getLogger("nexus.transport")
@@ -91,7 +141,7 @@ class Agent:
             ssl=context,
             origins=[None],
             max_size=8192,
-            max_queue=8,
+            max_queue=1,
             compression=None,
             logger=logger,
             ping_interval=15,

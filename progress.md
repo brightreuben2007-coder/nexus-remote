@@ -1,9 +1,9 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 2
-Last completed task: Updated S22 with visible MENU hold feedback and tested dashboard navigation in Flutter.
-Next task: Confirm real S22 touches and Wi-Fi interruption in joy.cpl before Phase 3.
+Phase: 3
+Last completed task: Installed the combined Phase 3 update on Windows and the S22.
+Next task: Confirm exit, Wi-Fi loss recovery, profiles, rumble and 30 minutes of single-player use without stuck input before Phase 4.
 
 ## Phases
 | Phase | Name | Status |
@@ -11,7 +11,7 @@ Next task: Confirm real S22 touches and Wi-Fi interruption in joy.cpl before Pha
 | 0 | Setup and driver check | Done |
 | 1 | Secure connection | Done |
 | 2 | Gamepad core | Awaiting my test |
-| 3 | Gamepad quality | Not started |
+| 3 | Gamepad quality | Awaiting my test |
 | 4 | Production gamepad backend | Not started |
 | 5 | Touchpad | Not started |
 | 6 | Keyboard | Not started |
@@ -47,3 +47,4 @@ Next task: Confirm real S22 touches and Wi-Fi interruption in joy.cpl before Pha
 - 2026-12-28 User confirmed Phase 1 reconnect. Phase 2 adds the multi-touch controller and responsive Windows layout. Windows and S22 builds installed. Twelve Python and nine Flutter tests passed, with clean analysis and Ruff. Live Dart to XInput verified simultaneous sticks, trigger, A and neutral after timeout and disconnect. S22 locked during final check. See docs/gamepad.md. Checkpoint tagged phase-2-gamepad.
 - 2026-12-28 Android accent picker installed and launched on the S22. Eleven Flutter tests, twelve Python tests and Flutter analysis passed. Confirm the saved color on the physical phone with the gamepad checks.
 - 2026-12-28 Installed the exit update. Twelve Python tests and twelve Flutter tests passed, analysis clean. Dashboard reconnection observed. Phone went to sleep before physical exit check. Continue in order after manual confirmation. Phase 3 editor and settings layouts require review under docs/ui-design.md.
+- 2026-12-28 Added three profiles, layout editor, tuning, vibration feedback, latest-state delivery and rolling timing. All 15 Flutter and 13 Python tests passed. Flutter analysis and Ruff clean. Dart loopback test passed, 30 samples averaged 1.97 ms RTT and 0.20 ms jitter. Both builds succeeded. Windows backed up and restarted, S22 updated in place, connection established. Real Wi-Fi timing and gameplay pending. Bundle corrections with phase updates per user request.

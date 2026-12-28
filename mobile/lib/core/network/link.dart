@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'timing.dart';
+
 class LinkError implements Exception {
   final String reason;
   const LinkError(this.reason);
@@ -69,7 +71,14 @@ class Endpoint {
 
 class Link {
   final WebSocket socket;
-  final StreamIterator<dynamic> messages;
+  late final StreamSubscription<dynamic> messages;
+  final timing = Timing();
+  void Function(int, int)? onRumble;
+  Completer<Map<String, dynamic>>? _reply;
+  String? _expected;
+  LinkError? _failure;
+  String? _latest;
+  Future<void>? _writing;
   final HttpClient client;
   late String pc;
   late String device;
@@ -78,17 +87,79 @@ class Link {
 
   void gamepad(Map<String, dynamic> snapshot) {
     if (socket.readyState != WebSocket.open) return;
-    socket.add(
-      jsonEncode({
-        'v': 1,
-        'type': 'gamepad',
-        'seq': _seq++,
-        'payload': snapshot,
-      }),
+    if (_failure != null) return;
+    _latest = jsonEncode({
+      'v': 1,
+      'type': 'gamepad',
+      'seq': _seq++,
+      'payload': snapshot,
+    });
+    _writing ??= _drain();
+  }
+
+  Future<void> _drain() async {
+    try {
+      while (_latest != null && _failure == null) {
+        final next = _latest!;
+        _latest = null;
+        await socket.addStream(Stream.value(next));
+      }
+    } catch (_) {
+      _fail('OFFLINE');
+    } finally {
+      _writing = null;
+    }
+  }
+
+  Link._(this.socket, this.client) {
+    messages = socket.listen(
+      _receive,
+      onError: (Object error) => _fail('OFFLINE'),
+      onDone: () => _fail(socket.closeReason ?? 'OFFLINE'),
     );
   }
 
-  Link._(this.socket, this.client) : messages = StreamIterator(socket);
+  void _fail(String reason) {
+    _failure ??= LinkError(reason);
+    _latest = null;
+    final pending = _reply;
+    if (pending != null && !pending.isCompleted) {
+      pending.completeError(_failure!);
+    }
+    onRumble?.call(0, 0);
+  }
+
+  void _receive(dynamic raw) {
+    try {
+      if (raw is! String || utf8.encode(raw).length > 8192) {
+        throw const FormatException();
+      }
+      final msg = jsonDecode(raw) as Map<String, dynamic>;
+      if (msg.length != 3 || msg['v'] is! int || msg['v'] != 1) {
+        throw const FormatException();
+      }
+      final data = msg['payload'] as Map<String, dynamic>;
+      if (msg['type'] == 'rumble' && _expected != 'ready') {
+        final large = data['large'] as int, small = data['small'] as int;
+        if (data.length != 2 ||
+            large < 0 ||
+            large > 255 ||
+            small < 0 ||
+            small > 255) {
+          throw const FormatException();
+        }
+        onRumble?.call(large, small);
+        return;
+      }
+      if (_reply == null || _reply!.isCompleted || _expected != msg['type']) {
+        throw const FormatException();
+      }
+      _reply!.complete(data);
+    } catch (_) {
+      _fail('INVALID');
+      unawaited(socket.close(1008));
+    }
+  }
 
   static Future<Link> open(Endpoint endpoint) async {
     for (final host in endpoint.ips) {
@@ -144,22 +215,19 @@ class Link {
     Map<String, String> payload,
     String expected,
   ) async {
-    socket.add(jsonEncode({'v': 1, 'type': type, 'payload': payload}));
-    if (!await messages.moveNext().timeout(const Duration(seconds: 5))) {
-      throw LinkError(socket.closeReason ?? 'OFFLINE');
+    if (_writing != null) await _writing!.timeout(const Duration(seconds: 5));
+    if (_failure != null) throw _failure!;
+    if (_reply != null) throw StateError('Request already pending');
+    final pending = Completer<Map<String, dynamic>>();
+    _reply = pending;
+    _expected = expected;
+    try {
+      socket.add(jsonEncode({'v': 1, 'type': type, 'payload': payload}));
+      return await pending.future.timeout(const Duration(seconds: 5));
+    } finally {
+      _reply = null;
+      _expected = null;
     }
-    final raw = messages.current;
-    if (raw is! String || utf8.encode(raw).length > 8192) {
-      throw const LinkError('INVALID');
-    }
-    final msg = jsonDecode(raw) as Map<String, dynamic>;
-    if (msg.length != 3 ||
-        msg['v'] is! int ||
-        msg['v'] != 1 ||
-        msg['type'] != expected) {
-      throw const LinkError('INVALID');
-    }
-    return msg['payload'] as Map<String, dynamic>;
   }
 
   Future<int> ping() async {
@@ -167,10 +235,13 @@ class Link {
     if ((await request('ping', {}, 'pong')).isNotEmpty) {
       throw const LinkError('INVALID');
     }
+    timing.add(clock.elapsedMicroseconds);
     return clock.elapsedMilliseconds;
   }
 
   void close() {
+    _fail('OFFLINE');
+    onRumble = null;
     unawaited(messages.cancel());
     unawaited(socket.close());
     client.close(force: true);

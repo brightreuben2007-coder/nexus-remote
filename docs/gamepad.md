@@ -22,6 +22,14 @@ Close games first. With PAD open, run joy.cpl on Windows, choose the virtual Xbo
 4. Rotate in both landscape directions and check reach around the camera cutout. Test the Windows companion in wide and narrow windows.
 5. Report controls that are hard to reach and share a gamepad screenshot. Avoid sharing QR codes or pairing credentials.
 
+## Personalize the pad
+
+Hold **MENU** for 600 ms and open **PROFILES & TUNING**. Choose one of three slots. Each remembers its layout, sensitivity, dead zone and vibration level. Open **EDIT LAYOUT**, drag a control and adjust size or opacity. Move or collapse the panel to reach covered controls. Save to keep the changes or cancel to discard them.
+
+The menu shows round-trip time and jitter over up to 30 recent pings. Jitter is the mean absolute difference between consecutive times. These readings exclude touch sampling, game rendering and display delay.
+
+For the Phase 3 check, reopen the pad to verify your profile, then play a single-player game for 30 minutes. Check vibration in a game with controller rumble enabled. Note any stuck inputs and the timing readings. Separately, interrupt Wi-Fi with a stick held and verify it returns to neutral on Windows.
+
 ## Developer verification
 
 From desktop_agent, with games closed, run `.\.venv\Scripts\python.exe -m tests.check_xinput` to pair an isolated Dart client over loopback and read the resulting virtual device through XInput. This test uses temporary credentials. It does not test the phone's touchscreen or the Wi-Fi path.
