@@ -1,52 +1,29 @@
 import asyncio
 import ctypes
 import os
-import subprocess
 import sys
 import tkinter as tk
-from ipaddress import ip_address, ip_network
 from pathlib import Path
 
 from server.authentication import Registry, identity
+from server.network import NetworkProbe
 from server.websocket_server import Agent
 from ui.pairing import PairingWindow
 
 PORT = 48761
-NETWORKS = [ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
-
-
-def private_addresses():
-    # Fixed local query. No network-supplied text enters PowerShell.
-    query = """
-    Get-NetConnectionProfile -NetworkCategory Private -ErrorAction SilentlyContinue |
-        ForEach-Object {
-            Get-NetIPAddress -InterfaceIndex $_.InterfaceIndex -AddressFamily IPv4 |
-                Select-Object -ExpandProperty IPAddress
-        }
-    """
-    try:
-        result = subprocess.run(
-            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", query],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=12,
-            creationflags=subprocess.CREATE_NO_WINDOW,
-        )
-        return sorted(
-            {
-                addr
-                for addr in result.stdout.split()
-                if any(ip_address(addr) in net for net in NETWORKS)
-            }
-        )
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return []
 
 
 async def monitor(window, agent, tls, pin):
+    probe = NetworkProbe()
+    try:
+        await watch_network(window, agent, tls, pin, probe)
+    finally:
+        await probe.close()
+
+
+async def watch_network(window, agent, tls, pin, probe):
     while True:
-        addresses = await asyncio.to_thread(private_addresses)
+        addresses = await probe.addresses()
         if not addresses:
             window.offline("Join a trusted Private network. Public Wi-Fi is blocked.")
             await asyncio.sleep(4)
@@ -56,7 +33,7 @@ async def monitor(window, agent, tls, pin):
                 window.online(addresses, PORT, pin)
                 while True:
                     await asyncio.sleep(4)
-                    if await asyncio.to_thread(private_addresses) != addresses:
+                    if await probe.addresses() != addresses:
                         window.offline("Network changed. Checking addresses...")
                         break
         except OSError:

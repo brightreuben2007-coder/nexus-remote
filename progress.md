@@ -2,8 +2,8 @@
 
 ## Current position
 Phase: 3
-Last completed task: Installed the combined Phase 3 update on Windows and the S22.
-Next task: Confirm exit, Wi-Fi loss recovery, profiles, rumble and 30 minutes of single-player use without stuck input before Phase 4.
+Last completed task: Installed Windows network monitor fix after Asphalt disconnects.
+Next task: Confirm sustained Asphalt play, exit, Wi-Fi recovery, profiles, rumble and 30 minutes without stuck input before Phase 4.
 
 ## Phases
 | Phase | Name | Status |
@@ -48,3 +48,4 @@ Next task: Confirm exit, Wi-Fi loss recovery, profiles, rumble and 30 minutes of
 - 2026-12-28 Android accent picker installed and launched on the S22. Eleven Flutter tests, twelve Python tests and Flutter analysis passed. Confirm the saved color on the physical phone with the gamepad checks.
 - 2026-12-28 Installed the exit update. Twelve Python tests and twelve Flutter tests passed, analysis clean. Dashboard reconnection observed. Phone went to sleep before physical exit check. Continue in order after manual confirmation. Phase 3 editor and settings layouts require review under docs/ui-design.md.
 - 2026-12-28 Added three profiles, layout editor, tuning, vibration feedback, latest-state delivery and rolling timing. All 15 Flutter and 13 Python tests passed. Flutter analysis and Ruff clean. Dart loopback test passed, 30 samples averaged 1.97 ms RTT and 0.20 ms jitter. Both builds succeeded. Windows backed up and restarted, S22 updated in place, connection established. Real Wi-Fi timing and gameplay pending. Bundle corrections with phase updates per user request.
+- 2026-12-28 User confirmed controller input works in Asphalt. Observed a drop 39 seconds after game launch and three cold network checks exceeding 12 seconds under load. Reused one Windows query process, keeping fresh private network checks. Ruff and 15 Python tests passed. Backed up and updated Windows only. Retest showed an established connection at every sample during more than two minutes with Asphalt running. Phone source port changed between installation and mid-test, then held through the final check. Exact cause and long play stability remain unconfirmed.

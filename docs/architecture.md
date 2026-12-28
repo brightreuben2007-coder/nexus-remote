@@ -9,3 +9,5 @@ After pairing or authentication, the server accepts ping and validated gamepad s
 Keep the router deny-by-default. Check authentication, the registered action and device permissions before dispatch. Pairing alone grants no screen access. The PC user must explicitly enable sharing per device. Show an active sharing indicator with an immediate stop control. Stop capture on backgrounding, disconnection or revocation. Never record, save or log screen content.
 
 Keep capture and encoding off the input handling path. Use a separate process if latency measurements warrant it. See screen-mirroring.md for the Phase 12 checkpoints.
+
+The Windows companion runs a single hidden PowerShell worker to check current Private IPv4 interfaces every four seconds. Each request queries Windows again. Cold startup allows up to 60 seconds before binding. Active checks retain the 12-second deadline. A failed query, worker exit or changed address list closes the listener. The worker exits on stdin EOF and is stopped on companion shutdown.
