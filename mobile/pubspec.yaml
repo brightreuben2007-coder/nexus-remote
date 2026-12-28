@@ -5,11 +5,24 @@ version: 0.1.0+1
 environment:
   sdk: ^3.13.2
 dependencies:
+  crypto: 3.0.8
   flutter:
     sdk: flutter
+  flutter_secure_storage: 11.2.0
+  mobile_scanner: 7.5.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: 6.0.0
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BarlowCondensed-Bold.ttf
+          weight: 700
+    - family: Plex
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-Regular.ttf

@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/panel.dart';
+import 'session.dart';
+
+class Status extends StatefulWidget {
+  final Session session;
+  const Status(this.session, {super.key});
+  @override
+  State<Status> createState() => _StatusState();
+}
+
+class _StatusState extends State<Status> with SingleTickerProviderStateMixin {
+  late final blink = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 550),
+    lowerBound: 0.25,
+    upperBound: 1,
+  );
+  @override
+  void dispose() {
+    blink.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.session;
+    final connecting = s.phase == Phase.connecting;
+    final connected = s.phase == Phase.connected;
+    if (connecting && !blink.isAnimating) blink.repeat(reverse: true);
+    if (!connecting && blink.isAnimating) blink.stop();
+    final name = switch (s.phase) {
+      Phase.unpaired => 'NOT PAIRED',
+      Phase.connected => s.pc,
+      Phase.connecting => 'CONNECTING',
+      Phase.lost => 'DISCONNECTED',
+    };
+    return GestureDetector(
+      onTap: s.phase == Phase.lost ? s.retry : null,
+      child: Container(
+        decoration: frame(),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: [
+            FadeTransition(
+              opacity: connecting ? blink : const AlwaysStoppedAnimation(1),
+              child: CircleAvatar(
+                radius: 6,
+                backgroundColor: connected || connecting ? accent : lampOff,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(name, style: readout)),
+            if (s.paired) ...[
+              Container(
+                width: 1.5,
+                height: 20,
+                color: outline,
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              Text(
+                s.latency == null ? '--' : '${s.latency} ms',
+                style: readout,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class Dashboard extends StatelessWidget {
+  const Dashboard(this.session, {super.key});
+  final Session session;
+  @override
+  Widget build(BuildContext context) {
+    const modes = {
+      'TOUCH': Icons.touch_app,
+      'KEYS': Icons.keyboard,
+      'MEDIA': Icons.play_arrow,
+      'SYSTEM': Icons.settings,
+      'APPS': Icons.apps,
+    };
+    return Column(
+      children: [
+        const SizedBox(height: 24),
+        KeyFace(
+          primary: true,
+          highlight: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
+            child: Column(
+              children: [
+                const Icon(Icons.sports_esports, size: 128, color: ink),
+                Text('PAD', style: label(36)),
+                const SizedBox(
+                  width: 72,
+                  child: Divider(thickness: 3, color: accent),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        LayoutBuilder(
+          builder: (context, c) {
+            final count =
+                (c.maxWidth /
+                        (64 * MediaQuery.textScalerOf(context).scale(14) / 14))
+                    .floor()
+                    .clamp(1, 5);
+            return Wrap(
+              spacing: 4,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final mode in modes.entries)
+                  SizedBox(
+                    width: (c.maxWidth - 4 * (count - 1)) / count,
+                    child: KeyFace(
+                      child: Column(
+                        children: [
+                          Icon(mode.value, color: ink, size: 28),
+                          const SizedBox(height: 8),
+                          Text(
+                            mode.key,
+                            style: label(14),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 24),
+        for (final metric in ['CPU', 'RAM'])
+          Container(
+            decoration: frame(),
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Text(metric, style: readout),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Container(
+                    height: 16,
+                    decoration: frame().copyWith(color: well),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                const Text('--', style: readout),
+              ],
+            ),
+          ),
+        Text(session.device, style: body.copyWith(color: muted)),
+        if (session.phase == Phase.lost) ...[
+          const Text('Tap DISCONNECTED to retry.'),
+          KeyFace(
+            action: () => session.forget(),
+            child: Text('PAIR AGAIN', style: label(20)),
+          ),
+        ],
+      ],
+    );
+  }
+}

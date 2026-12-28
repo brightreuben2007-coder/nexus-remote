@@ -1,5 +1,15 @@
 # Planned protocol
 
+## Phase 1 · Implemented
+
+Use WSS on port 48761 at path /. The QR contains ips (private IPv4 list), port, pin (64 lowercase SHA-256 hex characters over certificate DER) and code (16 random hexadecimal characters). The phone uses an empty trust store and verifies the pin before sending credentials. Browser Origin headers are forbidden.
+
+Each text frame contains exactly v (integer 1), type and payload. The first frame must arrive within eight seconds. Send pair with a code or auth with a token. On success ready returns pc and device, with a fresh 32-byte base64url token only for pair. Android stores it in secure storage. Windows persists only its SHA-256 digest and device label.
+
+After authentication send ping with an empty payload every two seconds. The reply is pong with an empty payload. The phone uses a monotonic stopwatch for round-trip time. Reconnect delays double from one second up to 30 seconds. Denials use close code 4003. Malformed frames and policy violations close the connection. The server accepts up to 240 authenticated messages per second per connection. Binary input, duplicates, extra fields and unrecognized operations are rejected.
+
+## Future commands and input streams
+
 Version 1 uses authenticated WSS with pinned TLS. Reject unknown actions, fields and messages over 8 KB. Commands needing results use request IDs. Input streams receive no response.
 
 ```json

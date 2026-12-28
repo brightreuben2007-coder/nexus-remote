@@ -1,0 +1,97 @@
+import json
+import ssl
+import tempfile
+import unittest
+from pathlib import Path
+
+from protocol.messages import encode, parse
+from server.authentication import Registry, identity
+from server.websocket_server import Agent
+from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed, InvalidStatus
+
+
+class Validation(unittest.TestCase):
+    def test_invalid_frames(self):
+        for raw in [
+            b"binary",
+            "[]",
+            "x" * 8193,
+            encode("ping", extra=True),
+            encode("command"),
+            encode("auth", token="x"),
+            encode("pair", code=1),
+            '{"v":true,"type":"ping","payload":{}}',
+            '{"v":1,"type":"ping","payload":{},"extra":1}',
+            '{"v":1,"v":1,"type":"ping","payload":{}}',
+        ]:
+            with self.assertRaises(ValueError):
+                parse(raw)
+
+
+class Connection(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+        tls, pin = identity(self.folder)
+        self.assertEqual(pin, identity(self.folder)[1])
+        self.registry = Registry(self.folder)
+        self.agent = Agent(self.registry)
+        server = await self.enterAsyncContext(self.agent.listen("127.0.0.1", 0, tls))
+        self.url = f"wss://127.0.0.1:{server.sockets[0].getsockname()[1]}/"
+        self.client = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        self.client.check_hostname = False
+        self.client.load_verify_locations(str(self.folder / "identity.pem"))
+
+    def open(self, **kwargs):
+        return connect(self.url, ssl=self.client, proxy=None, **kwargs)
+
+    async def rejected(self, raw, reason):
+        async with self.open() as ws:
+            await ws.send(raw)
+            with self.assertRaises(ConnectionClosed):
+                await ws.recv()
+            self.assertEqual(ws.close_reason, reason)
+
+    async def test_pair_restart_revoke(self):
+        pair = encode("pair", code=self.registry.code)
+        async with self.open() as ws:
+            await ws.send(pair)
+            data = json.loads(await ws.recv())["payload"]
+        await self.rejected(pair, "EXPIRED")
+        self.assertNotIn(data["token"], self.registry.path.read_text())
+        self.agent.registry = Registry(self.folder)
+        auth = encode("auth", token=data["token"])
+        async with self.open() as ws:
+            await ws.send(auth)
+            self.assertEqual(json.loads(await ws.recv())["type"], "ready")
+            await ws.send(encode("ping"))
+            self.assertEqual(await ws.recv(), encode("pong"))
+            await self.agent.revoke(data["device"])
+            await ws.wait_closed()
+            self.assertEqual(ws.close_reason, "REVOKED")
+        await self.rejected(auth, "UNAUTHORIZED")
+
+    async def test_denials(self):
+        with self.assertRaises(InvalidStatus):
+            async with self.open(origin="https://example.com"):
+                self.fail()
+        await self.rejected(encode("ping"), "UNAUTHORIZED")
+        await self.rejected(encode("auth", token="A" * 43), "UNAUTHORIZED")
+        self.registry.expires = 0
+        await self.rejected(encode("pair", code=self.registry.code), "EXPIRED")
+
+    async def test_code_rotation_and_limit(self):
+        old = self.registry.code
+        self.registry.refresh()
+        current = self.registry.code
+        for _ in range(5):
+            await self.rejected(encode("pair", code=old), "INVALID_CODE")
+        await self.rejected(encode("pair", code=current), "EXPIRED")
+
+    async def test_oversize(self):
+        async with self.open() as ws:
+            await ws.send("x" * 8193)
+            await ws.wait_closed()
+            self.assertEqual(ws.close_code, 1009)

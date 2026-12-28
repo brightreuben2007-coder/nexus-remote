@@ -1,4 +1,5 @@
 """Local, interactive Xbox 360 input check for Windows."""
+
 import time
 
 
@@ -22,8 +23,10 @@ if __name__ == "__main__":
     import vgamepad as vg
 
     controller = vg.VX360Gamepad()
-    input("Open joy.cpl > Xbox 360 controller > Properties > Test. "
-          "Return here and press Enter to start, then switch back. ")
+    input(
+        "Open joy.cpl > Xbox 360 controller > Properties > Test. "
+        "Return here and press Enter to start, then switch back. "
+    )
     print("Starting in 5 seconds. Ctrl+C stops the check.")
     try:
         time.sleep(5)

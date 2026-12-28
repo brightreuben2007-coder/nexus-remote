@@ -1,6 +1,8 @@
 # Architecture
 
-The Android Flutter client will connect over local Wi-Fi to a Python 3.12 agent running in the logged-in Windows session. Phase 0 exercises vgamepad and ViGEmBus directly. No server runs yet.
+The Flutter client connects over local Wi-Fi to a Python 3.12 agent in the logged-in Windows session. The Tk window and asyncio server share one event loop. Windows network discovery runs off that loop. The agent binds only to RFC 1918 IPv4 addresses on Private profiles and rechecks network membership periodically.
+
+The Phase 1 server accepts only pairing, authentication and authenticated ping. The standalone Phase 0 vgamepad check remains isolated from the server.
 
 ## Future screen sharing
 

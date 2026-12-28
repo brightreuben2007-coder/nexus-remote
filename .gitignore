@@ -8,3 +8,6 @@ __pycache__/
 *.keystore
 key.properties
 .vg.*
+.android-build*.log
+devices.json
+devices.tmp
