@@ -121,9 +121,6 @@ class _GamepadState extends State<Gamepad>
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     display.invokeMethod<void>('awake', true);
     send();
-    heartbeat = Timer.periodic(const Duration(milliseconds: 75), (_) {
-      if (controls.touches.isNotEmpty || controls.pulses.isNotEmpty) send();
-    });
   }
 
   void refreshTheme() => setState(() {});
@@ -147,9 +144,15 @@ class _GamepadState extends State<Gamepad>
     last = now;
     sentPointers.addAll(controls.touches.keys);
     widget.session.sendPad(controls.snapshot);
+    // A real update refreshes the watchdog too. Only repeat during silence.
+    heartbeat?.cancel();
+    if (controls.touches.isNotEmpty || controls.pulses.isNotEmpty) {
+      heartbeat = Timer(const Duration(milliseconds: 75), send);
+    }
   }
 
   void release() {
+    heartbeat?.cancel();
     rumble(0, 0);
     menu?.cancel();
     hold.stop();
@@ -179,7 +182,6 @@ class _GamepadState extends State<Gamepad>
     widget.session.removeListener(connection);
     accentPreference.removeListener(refreshTheme);
     WidgetsBinding.instance.removeObserver(this);
-    heartbeat?.cancel();
     release();
     rebound.dispose();
     hold.dispose();

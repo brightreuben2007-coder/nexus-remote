@@ -258,6 +258,42 @@ void main() {
       expect(controls.snapshot['rt'], 0);
     });
   }
+  testWidgets('A heartbeat cannot delay steering just after a button press', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(788, 364);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const channel = MethodChannel('nexus/display');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final session = DemoSession();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Gamepad(
+          session,
+          nowMicros: () => tester.binding.clock.now().microsecondsSinceEpoch,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+    final stick = await tester.startGesture(const Offset(124, 130));
+    await tester.pump(const Duration(milliseconds: 45));
+    final button = await tester.startGesture(const Offset(667, 180));
+    await tester.pump(const Duration(milliseconds: 11));
+    await stick.moveBy(const Offset(50, 0));
+    expect(session.last['lx'], 1.0);
+    expect(session.last['buttons'], contains('a'));
+    final before = session.last;
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(identical(before, session.last), isFalse);
+    await button.up();
+    await stick.up();
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Raw pointer ownership, cancel, trigger tap, pause and menu', (
     tester,
   ) async {
