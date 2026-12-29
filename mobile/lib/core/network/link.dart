@@ -253,6 +253,25 @@ class Link {
     }
   }
 
+  static bool readySupportsAccent(
+    Map<String, dynamic> reply, {
+    required bool saved,
+  }) {
+    final expected = {'pc', 'device', if (!saved) 'token'};
+    if (reply.containsKey('accent')) {
+      if (reply['accent'] is! bool) throw const LinkError('INVALID');
+      expected.add('accent');
+    }
+    if (reply.length != expected.length ||
+        !expected.every(reply.containsKey) ||
+        reply['pc'] is! String ||
+        reply['device'] is! String ||
+        (!saved && reply['token'] is! String)) {
+      throw const LinkError('INVALID');
+    }
+    return reply['accent'] == true;
+  }
+
   static Future<Link> open(Endpoint endpoint) async {
     for (final host in endpoint.ips) {
       var mismatch = false;
@@ -280,14 +299,13 @@ class Link {
           else
             'code': endpoint.credential,
         }, 'ready');
-        link.supportsAccent = reply['accent'] == true;
+        link.supportsAccent = readySupportsAccent(reply, saved: endpoint.saved);
         link.pc = reply['pc'] as String;
         link.device = reply['device'] as String;
         link.token = endpoint.saved
             ? endpoint.credential
             : reply['token'] as String;
-        if (reply.length != (endpoint.saved ? 2 : 3) ||
-            link.pc.isEmpty ||
+        if (link.pc.isEmpty ||
             link.pc.length > 255 ||
             !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(link.token)) {
           throw const LinkError('INVALID');
