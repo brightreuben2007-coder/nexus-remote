@@ -5,10 +5,26 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/network/link.dart';
+import '../../core/theme/accent.dart';
 
 enum Phase { unpaired, connecting, connected, lost }
 
 class Session extends ChangeNotifier {
+  Session() {
+    accentPreference.addListener(syncAccent);
+  }
+
+  void syncAccent() {
+    final link = _link;
+    if (phase == Phase.connected && link != null && link.supportsAccent) {
+      unawaited(
+        link.command('appearance.accent', {
+          'rgb': hex(accentPreference.value.highlight),
+        }),
+      );
+    }
+  }
+
   static const _key = 'nexus.remote.v1';
   static const _storage = FlutterSecureStorage();
   Endpoint? _saved;
@@ -134,7 +150,9 @@ class Session extends ChangeNotifier {
         if (id != _generation) return;
         latency = ms;
         _attempts = 0;
+        final first = phase != Phase.connected;
         phase = Phase.connected;
+        if (first) syncAccent();
         notifyListeners();
         await Future<void>.delayed(const Duration(seconds: 2));
       }
@@ -176,6 +194,7 @@ class Session extends ChangeNotifier {
 
   @override
   void dispose() {
+    accentPreference.removeListener(syncAccent);
     stop();
     super.dispose();
   }

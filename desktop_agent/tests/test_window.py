@@ -47,7 +47,13 @@ class WindowTest(unittest.TestCase):
                 window.resize(SimpleNamespace(width=width))
                 self.assertEqual(window.info.grid_info()["column"], column)
             window.online(["192.168.1.2"], 48761, "a" * 64)
+            window.choose_mode("dark")
+            window.agent.accent = "#439AFF"
             window.tick()
+            self.assertEqual(window.refresh.cget("bg"), "#439AFF")
+            window.show_diagnostics()
+            self.assertNotIn("192.168", window.report.cget("text"))
+            self.assertNotIn(str(registry.code), window.report.cget("text"))
             self.assertGreater(len(window.qr.find_all()), 100)
             for mode in ("light", "dark", "system"):
                 window.choose_mode(mode)

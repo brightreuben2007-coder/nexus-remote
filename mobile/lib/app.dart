@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'preloader.dart';
 import 'core/theme/panel.dart';
 import 'core/theme/accent.dart';
 import 'features/connection/dashboard.dart';
@@ -72,6 +73,9 @@ class _NexusState extends State<NexusApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      builder: widget.session == null && widget.preview == null
+          ? (_, child) => LaunchSequence(child: child!)
+          : null,
       debugShowCheckedModeBanner: false,
       title: 'NEXUS Remote',
       theme: ThemeData(

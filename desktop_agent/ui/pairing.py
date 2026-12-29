@@ -7,7 +7,7 @@ from tkinter import messagebox
 
 import qrcode
 
-from .visuals import Panorama
+from .visuals import Panorama, mix
 
 BG, PANEL, INK, ORANGE = "#161513", "#22211E", "#E6DCC8", "#FF6A00"
 MONO = ("IBM Plex Mono", -15)
@@ -48,6 +48,10 @@ class PairingWindow:
             mode = "system"
         self.mode = mode if mode in ("light", "dark", "system") else "system"
         self.light = False
+        self.palette = {}
+        self.applied = None
+        self.next_accent = 0
+        self.diagnostics = None
         self.next_check = 0
         self.running = True
         self.endpoint = None
@@ -303,13 +307,33 @@ class PairingWindow:
             self.activity.configure(text="Could not save appearance")
 
     def color(self, value):
-        return LIGHT.get(value, value) if self.light else value
+        return self.palette.get(value, value)
 
     def apply_mode(self):
         light = self.mode == "light" or (self.mode == "system" and system_light())
-        if self.light != light:
+        if self.light != light or self.agent.accent != self.applied:
             self.light = light
-            colors = LIGHT if light else {v: k for k, v in LIGHT.items()}
+            self.applied = self.agent.accent
+            palette = LIGHT.copy() if light else {}
+            if self.applied and self.applied != ORANGE:
+                rgb = self.applied
+
+                def luminance(color):
+                    channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+                    return sum(
+                        weight
+                        * (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4)
+                        for weight, v in zip((0.2126, 0.7152, 0.0722), channels)
+                    )
+
+                while luminance(rgb) > 0.145 if light else luminance(rgb) < 0.24:
+                    rgb = mix(rgb, "#000000" if light else "#ffffff", 0.06)
+                palette[ORANGE] = rgb.upper()
+                palette["#B94700"] = mix(
+                    rgb, "#ffffff" if light else "#000000", 0.68 if light else 0.46
+                ).upper()
+            colors = {self.color(key): palette.get(key, key) for key in LIGHT}
+            self.palette = palette
             todo = [self.root]
             while todo:
                 widget = todo.pop()
@@ -421,6 +445,41 @@ class PairingWindow:
         button.pack(fill="x", pady=(8, 0))
         return button
 
+    def show_diagnostics(self):
+        if self.diagnostics and self.diagnostics.winfo_exists():
+            self.diagnostics.lift()
+            return
+        box = self.diagnostics = tk.Toplevel(self.root, bg=self.color(BG))
+        box.title("NEXUS Remote / Diagnostics")
+        box.transient(self.root)
+        self.report = tk.Label(
+            box,
+            justify="left",
+            padx=24,
+            pady=20,
+            font=MONO,
+            bg=self.color(BG),
+            fg=self.color(INK),
+        )
+        self.report.pack()
+        self.update_report()
+
+    def update_report(self):
+        if self.diagnostics and self.diagnostics.winfo_exists():
+            state = "Listening" if self.endpoint else "Offline"
+            backend = type(self.agent.controller.backend).__name__
+            lines = [
+                "NEXUS REMOTE   /   0.1.0",
+                "",
+                f"Network     {state}",
+                f"Connected   {len(self.agent.clients)}",
+                f"Backend     {backend}",
+                f"Controller  {self.pad_status.cget('text')}",
+            ]
+            text = chr(10).join(lines)
+            if self.report.cget("text") != text:
+                self.report.configure(text=text)
+
     def stop(self):
         self.running = False
 
@@ -442,6 +501,9 @@ class PairingWindow:
         self.refresh.configure(state="normal")
 
     def tick(self):
+        if self.agent.accent != self.applied and time.monotonic() >= self.next_accent:
+            self.next_accent = time.monotonic() + 0.4
+            self.apply_mode()
         if self.mode == "system" and time.monotonic() >= self.next_check:
             self.next_check = time.monotonic() + 2
             if self.light != system_light():
@@ -466,6 +528,7 @@ class PairingWindow:
             self.activity.configure(
                 text=activity, fg=self.color(ORANGE if connected else MUTED)
             )
+        self.update_report()
         devices = list(self.registry.devices.values())
         if devices != self.last_devices:
             self.remove.configure(state="disabled")

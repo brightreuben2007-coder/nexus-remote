@@ -59,6 +59,25 @@ class Connection(unittest.IsolatedAsyncioTestCase):
                 await ws.recv()
             self.assertEqual(ws.close_reason, reason)
 
+    async def test_accent_sync(self):
+        command = {
+            "v": 1,
+            "type": "command",
+            "request_id": "1",
+            "action": "appearance.accent",
+            "payload": {"rgb": "439AFF"},
+        }
+        async with self.open() as ws:
+            await ws.send(encode("pair", code=self.registry.code))
+            self.assertTrue(json.loads(await ws.recv())["payload"]["accent"])
+            await ws.send(json.dumps(command))
+            self.assertTrue(json.loads(await ws.recv())["success"])
+            self.assertEqual(self.agent.accent, "#439AFF")
+        for rgb in ("000000", "ffffff", "blue", None, "00ff001"):
+            command["payload"]["rgb"] = rgb
+            with self.assertRaises(ValueError):
+                parse(json.dumps(command))
+
     async def test_pair_restart_revoke(self):
         pair = encode("pair", code=self.registry.code)
         async with self.open() as ws:

@@ -22,6 +22,7 @@ class Agent:
         self.controller = Controller(backend or ViGEmBackend())
         self.registry = registry
         self.clients = {}
+        self.accent = None
         self.mouse = Mouse()
         self.launcher = Launcher(registry.path.parent)
 
@@ -95,7 +96,7 @@ class Agent:
             else:
                 raise PermissionError("UNAUTHORIZED")
             self.clients[ws] = label
-            await ws.send(encode("ready", device=label, **reply))
+            await ws.send(encode("ready", accent=True, device=label, **reply))
             start, count = time.monotonic(), 0
             last_seq = -1
             last_request = 0
@@ -108,13 +109,17 @@ class Agent:
                     await ws.close(1008)
                     return
                 kind, value = parse(raw)
-                if kind in ("keyboard", "media", "system", "apps"):
+                if kind in ("keyboard", "media", "system", "apps", "accent"):
                     request, payload = value
                     if request <= last_request:
                         raise ValueError
                     last_request = request
                     result = None
-                    if kind == "apps":
+                    if kind == "accent":
+                        self.accent = payload
+                        success = True
+                        result = {}
+                    elif kind == "apps":
                         result = self.launcher.handle(*payload)
                         success = result is not None
                     elif kind in ("media", "system"):

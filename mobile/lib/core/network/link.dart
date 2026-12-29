@@ -126,6 +126,8 @@ class Link {
     }
   }
 
+  bool supportsAccent = false;
+
   void gamepad(Map<String, dynamic> snapshot) {
     _enqueue('gamepad', snapshot);
   }
@@ -278,6 +280,7 @@ class Link {
           else
             'code': endpoint.credential,
         }, 'ready');
+        link.supportsAccent = reply['accent'] == true;
         link.pc = reply['pc'] as String;
         link.device = reply['device'] as String;
         link.token = endpoint.saved

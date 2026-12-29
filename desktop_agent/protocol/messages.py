@@ -72,6 +72,16 @@ def parse(raw):
         ):
             raise ValueError
         action = msg["action"]
+        if action == "appearance.accent":
+            rgb = data.get("rgb")
+            if (
+                data.keys() != {"rgb"}
+                or not isinstance(rgb, str)
+                or not re.fullmatch("[0-9A-Fa-f]{6}", rgb)
+                or rgb.upper() in ("000000", "FFFFFF")
+            ):
+                raise ValueError
+            return "accent", (int(request), "#" + rgb.upper())
         if action in ("apps.list", "apps.open"):
             if action == "apps.list":
                 if data:

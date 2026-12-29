@@ -1,10 +1,10 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 9
-Last completed task: Removed Command Prompt and PowerShell guidance from SYSTEM. Kept the general Windows App shortcut. Flutter analysis and all 28 tests passed. S22 update installed and SHA-256 verified.
+Phase: 10
+Last completed task: Packaged Windows tray companion and installer, verified release signing and installed the compatible S22 debug update. Command Prompt and PowerShell guidance remains removed.
 Dashboard check: 41 Windows tests and Ruff passed. Preview at 1340 x 830 used about 13% of one core animated and under 1% paused. No in-game benchmark. Globe and falling code pause during gamepad use or when minimized. Molecule removed by request. Windows listener verified after restart.
-Next task: Verify launcher with an approved app and await Phase 10 approval. Remote Desktop sign-in remains unverified.
+Next task: Verify clean-PC setup, phone accent sync and startup visuals. Phase 9 launch and Remote Desktop sign-in still await hands-on confirmation.
 
 ## Phases
 | Phase | Name | Status |
@@ -20,7 +20,7 @@ Next task: Verify launcher with an approved app and await Phase 10 approval. Rem
 | 8 | System and monitoring | Awaiting my test |
 | 8B | Windows App handoff | Awaiting my test |
 | 9 | App launcher | Awaiting my test |
-| 10 | Polish and packaging | Not started |
+| 10 | Polish and packaging | Awaiting clean-PC and device tests |
 | 11 | Remote access | Not started |
 | 12 | Screen mirroring | Not started |
 
@@ -63,3 +63,4 @@ Next task: Verify launcher with an approved app and await Phase 10 approval. Rem
 - Phase 8B adds SYSTEM access to Microsoft Windows App and Play Store fallback. No remote shell, credentials, firewall or Windows sign-in changes. 26 Flutter tests and analysis passed. Android update installed. Phone asleep and host address changed. No live Remote Desktop verification. Windows Remote Desktop disabled and client absent at last check.
 - Verified the existing NEXUS connection on the new private address. Opened the Microsoft Windows App listing and PC Remote Desktop settings for user review. No sign-in or access settings changed.
 - Windows App detected on phone. Remote Desktop enabled and NLA on. User handling sign-in. Phase 9 approved. Added PC-managed list from supported catalog, phone APPS grid and authenticated ID-only launches. 40 Windows and 28 Flutter tests passed. Launch execution mocked. Both builds installed. ADB reported failure but installed SHA256 matched and S22 reconnected. See docs/launcher.md.
+- Phase 10. User approved tray and 4.33-second skippable Flutter animation inspired by the clip. Added paired appearance.accent command with capability negotiation, desktop contrast adjustment, opt-in startup, diagnostics and local release signing. See docs/installation.md. Ruff and Flutter analysis clean, 42 Windows and 29 Flutter tests passed. Verified temporary setup staging, shortcut and tray smoke tests, Windows listener, Android release signature and installed debug hash. S22 dozing at initial launch check.

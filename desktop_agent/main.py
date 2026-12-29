@@ -44,6 +44,20 @@ async def watch_network(window, agent, tls, pin, probe):
 
 async def main():
     ctypes.windll.user32.SetProcessDPIAware()
+    activation = None
+    if getattr(sys, "frozen", False):
+        from ctypes import wintypes
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.CreateEventW.restype = wintypes.HANDLE
+        kernel.SetEvent.argtypes = [wintypes.HANDLE]
+        kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        activation = kernel.CreateEventW(
+            None, False, False, r"Local\NexusRemoteShowDashboard"
+        )
+        if activation and ctypes.get_last_error() == 183:
+            kernel.SetEvent(activation)
+            return
     folder = Path(os.environ["LOCALAPPDATA"]) / "NexusRemote"
     tls, pin = identity(folder)
     backend = configured_backend(folder)
@@ -57,6 +71,11 @@ async def main():
     if packaged:
         root.iconbitmap(str(base / "nexus.ico"))
     window = PairingWindow(root, agent)
+    tray = None
+    if packaged:
+        from ui.tray import Tray
+
+        tray = Tray(window, base / "nexus.ico")
     task = asyncio.create_task(monitor(window, agent, tls, pin))
     try:
         if isinstance(backend, ViiperBackend):
@@ -64,10 +83,16 @@ async def main():
         while window.running:
             if task.done():
                 task.result()
+            if tray:
+                if activation and kernel.WaitForSingleObject(activation, 0) == 0:
+                    tray.commands.put("show")
+                tray.poll()
             window.tick()
             root.update()
             await asyncio.sleep(0.04)
     finally:
+        if tray:
+            tray.icon.stop()
         root.destroy()
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
