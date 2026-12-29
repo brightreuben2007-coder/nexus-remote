@@ -3,7 +3,7 @@
 ## Current position
 Phase: 8B
 Last completed task: Phase 8B Windows App handoff installed on the S22.
-Next task: Verify connection after PC address change. Microsoft Windows App and a configured Remote Desktop host are needed for a live session.
+Next task: NEXUS reconnected after the address change. Windows App installation and authorized Remote Desktop sign-in remain unverified.
 
 ## Phases
 | Phase | Name | Status |
@@ -60,3 +60,4 @@ Next task: Verify connection after PC address change. Microsoft Windows App and 
 - MEDIA brightness correction queued with the keyboard fixes for the next bundled update. Windows read, same-level write and readback all returned 80%. Verified unsupported and delayed display behavior in tests. All 33 Windows and 23 Flutter tests passed. Physical slider adjustment pending.
 - 2026-12-29 Added two-second system monitoring, dashboard meters and one-use confirmation prompts for all four power actions. 37 Windows and 25 Flutter tests passed, lint and analysis clean. Authenticated system data read verified. Power actions mocked only. Both builds installed with prior keyboard and brightness fixes. S22 reconnected. Confirm play, media and display behavior on device. See docs/system.md.
 - Phase 8B adds SYSTEM access to Microsoft Windows App and Play Store fallback. No remote shell, credentials, firewall or Windows sign-in changes. 26 Flutter tests and analysis passed. Android update installed. Phone asleep and host address changed. No live Remote Desktop verification. Windows Remote Desktop disabled and client absent at last check.
+- Verified the existing NEXUS connection on the new private address. Opened the Microsoft Windows App listing and PC Remote Desktop settings for user review. No sign-in or access settings changed.
