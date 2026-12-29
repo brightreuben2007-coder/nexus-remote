@@ -6,6 +6,7 @@ import '../gamepad/gamepad.dart';
 import '../touchpad/touchpad.dart';
 import '../keyboard/keys.dart';
 import '../media/media.dart';
+import '../system/system.dart';
 import 'session.dart';
 
 class Status extends StatefulWidget {
@@ -143,13 +144,19 @@ class Dashboard extends StatelessWidget {
                     width: (c.maxWidth - 4 * (count - 1)) / count,
                     child: KeyFace(
                       action:
-                          const {'TOUCH', 'KEYS', 'MEDIA'}.contains(mode.key) &&
+                          const {
+                                'TOUCH',
+                                'KEYS',
+                                'MEDIA',
+                                'SYSTEM',
+                              }.contains(mode.key) &&
                               session.phase == Phase.connected
                           ? () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => switch (mode.key) {
                                   'KEYS' => KeysScreen(session),
                                   'MEDIA' => MediaScreen(session),
+                                  'SYSTEM' => SystemScreen(session),
                                   _ => Touchpad(session),
                                 },
                               ),
@@ -173,26 +180,7 @@ class Dashboard extends StatelessWidget {
           },
         ),
         const SizedBox(height: 24),
-        for (final metric in ['CPU', 'RAM'])
-          Container(
-            decoration: frame(),
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Text(metric, style: readout),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Container(
-                    height: 16,
-                    decoration: frame().copyWith(color: well),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Text('--', style: readout),
-              ],
-            ),
-          ),
+        Meters(session, compact: true),
         const AccentPicker(),
         const SizedBox(height: 12),
         Text(session.device, style: body.copyWith(color: muted)),

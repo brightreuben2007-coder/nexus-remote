@@ -34,6 +34,10 @@ Future<void> main() async {
   final second = await Link.open(endpoint(pin, token, saved: true));
   await second.ping();
   if (input['measure'] == true) {
+    final metrics = await second.command('system.status', {});
+    if (metrics == null || metrics['cpu'] is! int || metrics['disk'] is! int) {
+      throw StateError('Missing system readings');
+    }
     final status = await second.command('media.status', {});
     if (status == null ||
         !status.containsKey('volume') ||

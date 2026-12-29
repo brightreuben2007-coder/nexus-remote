@@ -2,6 +2,7 @@ import json
 import re
 
 from handlers.keyboard import KEYS, MODIFIERS
+from handlers.system import POWER
 
 BUTTONS = {
     "a",
@@ -71,6 +72,24 @@ def parse(raw):
         ):
             raise ValueError
         action = msg["action"]
+        if action in ("system.status", "system.prepare", "system.confirm"):
+            if action == "system.status":
+                if data:
+                    raise ValueError
+            else:
+                fields = (
+                    {"choice"}
+                    if action == "system.prepare"
+                    else {"choice", "confirmation"}
+                )
+                if data.keys() != fields or data["choice"] not in POWER:
+                    raise ValueError
+                if action == "system.confirm" and (
+                    not isinstance(data["confirmation"], str)
+                    or not re.fullmatch("[0-9a-f]{32}", data["confirmation"])
+                ):
+                    raise ValueError
+            return "system", (int(request), (action, data))
         if action in (
             "media.status",
             "media.next",

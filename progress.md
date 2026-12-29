@@ -1,9 +1,9 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 7
-Last completed task: Phase 7 MEDIA installed on Windows and S22. Connection restored.
-Next task: Verify playback, track details, artwork and volume with an active Windows player. Await Phase 8 approval.
+Phase: 8
+Last completed task: Phase 8 installed on Windows and S22 with keyboard and brightness fixes.
+Next task: Check live SYSTEM readings, prompt cancellation, brightness and keyboard shortcuts. Await Phase 9 approval.
 
 ## Phases
 | Phase | Name | Status |
@@ -16,7 +16,7 @@ Next task: Verify playback, track details, artwork and volume with an active Win
 | 5 | Touchpad | Done |
 | 6 | Keyboard | Done |
 | 7 | Media | Awaiting my test |
-| 8 | System and monitoring | Not started |
+| 8 | System and monitoring | Awaiting my test |
 | 9 | App launcher | Not started |
 | 10 | Polish and packaging | Not started |
 | 11 | Remote access | Not started |
@@ -57,3 +57,4 @@ Next task: Verify playback, track details, artwork and volume with an active Win
 - 2026-12-29 User confirmed Phase 6. Phase 7 adds playback keys, default endpoint volume and mute, optional metadata and bounded artwork. 32 Windows and 23 Flutter tests passed. Authenticated status read verified, no active player during the check. Commands tested with mocks. Ruff and Flutter analysis clean. Both apps updated in place and S22 reconnected. See docs/media.md.
 - Keyboard correction queued for next phase update. Added START (Ctrl+Esc) and WIN+R. NEXT KEY is directly below FUNCTION KEYS, adjacent to the first letter row. All 23 Flutter tests and four Windows keyboard tests passed. Physical shortcut verification pending.
 - MEDIA brightness correction queued with the keyboard fixes for the next bundled update. Windows read, same-level write and readback all returned 80%. Verified unsupported and delayed display behavior in tests. All 33 Windows and 23 Flutter tests passed. Physical slider adjustment pending.
+- 2026-12-29 Added two-second system monitoring, dashboard meters and one-use confirmation prompts for all four power actions. 37 Windows and 25 Flutter tests passed, lint and analysis clean. Authenticated system data read verified. Power actions mocked only. Both builds installed with prior keyboard and brightness fixes. S22 reconnected. Confirm play, media and display behavior on device. See docs/system.md.

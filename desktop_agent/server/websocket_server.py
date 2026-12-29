@@ -9,6 +9,7 @@ from gamepad.controller import Controller
 from gamepad.vigem_backend import ViGEmBackend
 from handlers import keyboard, media
 from handlers.mouse import Mouse
+from handlers.system import System
 from protocol.messages import encode, parse
 from server.authentication import digest
 from websockets.asyncio.server import serve
@@ -96,6 +97,7 @@ class Agent:
             start, count = time.monotonic(), 0
             last_seq = -1
             last_request = 0
+            system = System()
             async for raw in ws:
                 if time.monotonic() - start >= 1:
                     start, count = time.monotonic(), 0
@@ -104,14 +106,15 @@ class Agent:
                     await ws.close(1008)
                     return
                 kind, value = parse(raw)
-                if kind in ("keyboard", "media"):
+                if kind in ("keyboard", "media", "system"):
                     request, payload = value
                     if request <= last_request:
                         raise ValueError
                     last_request = request
                     result = None
-                    if kind == "media":
-                        result = await media.handle(*payload)
+                    if kind in ("media", "system"):
+                        handler = media if kind == "media" else system
+                        result = await handler.handle(*payload)
                         if digest(token) not in self.registry.devices:
                             return
                         success = result is not None

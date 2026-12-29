@@ -71,3 +71,15 @@ Media uses the authenticated command envelope and shares the keyboard request co
 | media.mute | muted, a boolean | volume and muted |
 
 Missing device readings, playback state and artwork may be null. Artwork is an in-memory base64 JPEG of at most 3900 bytes before encoding. The full frame remains subject to the 8192-byte limit. The screen polls every two seconds while active and connected.
+
+## Phase 8 system commands
+
+System actions share the authenticated command request counter. The following fields are accepted in the payload.
+
+| Action | Fields | Response |
+|---|---|---|
+| system.status | None | CPU, RAM, system drive and battery percentages, RAM capacity, drive name, free GiB and plug status |
+| system.prepare | choice | Random confirmation valid for 30 seconds on this connection |
+| system.confirm | choice and confirmation | Empty payload if accepted |
+
+The choices are lock, sleep, restart and shutdown. Each preparation replaces any previous confirmation. Each confirmation attempt consumes the pending value. The client never retries a power command automatically.
