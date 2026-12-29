@@ -18,6 +18,6 @@ On a paired phone, expand **REMOTE DESKTOP** under **SYSTEM**. Use **GET WINDOWS
 
 The PC must be awake, reachable and already configured to permit Remote Desktop for your account. Verify the PC identity and sign in through Microsoft. NEXUS pairing does not grant Windows sign-in privileges.
 
-After sign-in, use Start in the remote desktop to open Command Prompt or Windows PowerShell. Use **Run as administrator** and complete the normal Windows authorization prompt for elevated work. The session and its output stay inside Windows App. NEXUS does not accept terminal commands or store Windows credentials.
+The session stays inside Windows App. NEXUS does not accept terminal commands or store Windows credentials.
 
 This handoff does not change Remote Desktop, Windows Firewall, authentication or UAC settings. For account lockouts, use account recovery.

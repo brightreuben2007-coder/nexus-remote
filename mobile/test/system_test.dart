@@ -68,6 +68,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('REMOTE DESKTOP'));
         await tester.pumpAndSettle();
+        expect(find.textContaining('Command Prompt'), findsNothing);
+        expect(find.textContaining('PowerShell'), findsNothing);
         await tester.tap(
           find.text(installed ? 'OPEN WINDOWS APP' : 'GET WINDOWS APP'),
         );

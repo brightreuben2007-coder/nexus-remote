@@ -82,7 +82,7 @@ class _RemoteDesktopState extends State<RemoteDesktop>
         leading: Icon(Icons.desktop_windows_outlined, color: accent),
         title: Text('REMOTE DESKTOP', style: label(18)),
         subtitle: Text(
-          'Command Prompt · PowerShell',
+          'Microsoft Windows App',
           style: body.copyWith(color: muted),
         ),
         childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
@@ -101,12 +101,6 @@ class _RemoteDesktopState extends State<RemoteDesktop>
               installed == false ? 'GET WINDOWS APP' : 'OPEN WINDOWS APP',
               style: label(18),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text('AFTER SIGN-IN', style: label(16).copyWith(color: accent)),
-          Text(
-            'Open Start on the remote desktop. Search for Command Prompt or Windows PowerShell and select Open. For an elevated session, choose Run as administrator and complete the Windows prompt.',
-            style: body,
           ),
           if (notice != null) Text(notice!, style: body),
         ],
