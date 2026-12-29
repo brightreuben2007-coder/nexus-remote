@@ -13,6 +13,7 @@ from handlers.mouse import Mouse
 from handlers.system import System
 from protocol.messages import encode, parse
 from server.authentication import digest
+from server.network import permitted_pair, tailscale
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
 
@@ -22,6 +23,7 @@ class Agent:
         self.controller = Controller(backend or ViGEmBackend())
         self.registry = registry
         self.clients = {}
+        self.tail = None
         self.accent = None
         self.mouse = Mouse()
         self.launcher = Launcher(registry.path.parent)
@@ -79,7 +81,10 @@ class Agent:
                 asyncio.create_task(ws.close(4010, "NO_DRIVER"))
 
         address = ip_address(ws.remote_address[0])
-        if not address.is_private or ws.request.path != "/":
+        if (
+            not permitted_pair(ip_address(ws.local_address[0]), address)
+            or ws.request.path != "/"
+        ):
             await ws.close(1008)
             return
         try:
@@ -95,6 +100,8 @@ class Agent:
                     raise PermissionError("UNAUTHORIZED")
             else:
                 raise PermissionError("UNAUTHORIZED")
+            if self.tail and ws.request.headers.get_all("X-Nexus-Routes") == ["1"]:
+                reply["tailscale"] = self.tail
             self.clients[ws] = label
             await ws.send(encode("ready", accent=True, device=label, **reply))
             start, count = time.monotonic(), 0
@@ -190,6 +197,8 @@ class Agent:
                 await asyncio.gather(feedback, return_exceptions=True)
 
     def listen(self, host, port, context):
+        hosts = [host] if isinstance(host, str) else host
+        self.tail = next((h for h in hosts if tailscale(ip_address(h))), None)
         logger = logging.getLogger("nexus.transport")
         logger.disabled = True
         return serve(

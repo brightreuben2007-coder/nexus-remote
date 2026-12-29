@@ -551,10 +551,16 @@ class PairingWindow:
             return
         self.displayed = code
         self.qr.delete("all")
+        ips = self.endpoint["ips"]
+        lan = next((ip for ip in ips if not ip.startswith("100.")), None)
+        tail = next((ip for ip in ips if ip.startswith("100.")), None)
+        routes = (f"IP    {lan}\n" if lan else "") + (
+            f"TAILSCALE  {tail}\n" if tail else ""
+        )
         pin = self.endpoint["pin"]
         self.details.configure(
             text=(
-                f"IP    {self.endpoint['ips'][0]}\nPORT  {self.endpoint['port']}\n"
+                f"{routes}PORT  {self.endpoint['port']}\n"
                 f"\nSHA-256\n{pin[:32]}\n{pin[32:]}\n\nCODE  {code or '--'}"
             )
         )

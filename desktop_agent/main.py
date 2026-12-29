@@ -26,7 +26,7 @@ async def watch_network(window, agent, tls, pin, probe):
     while True:
         addresses = await probe.addresses()
         if not addresses:
-            window.offline("Join a trusted Private network. Public Wi-Fi is blocked.")
+            window.offline("Join trusted Private Wi-Fi or connect Tailscale.")
             await asyncio.sleep(4)
             continue
         try:

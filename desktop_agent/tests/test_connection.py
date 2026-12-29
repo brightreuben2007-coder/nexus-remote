@@ -59,6 +59,18 @@ class Connection(unittest.IsolatedAsyncioTestCase):
                 await ws.recv()
             self.assertEqual(ws.close_reason, reason)
 
+    async def test_route_negotiation(self):
+        self.agent.tail = "100.64.0.9"
+        async with self.open() as ws:
+            await ws.send(encode("pair", code=self.registry.code))
+            reply = json.loads(await ws.recv())["payload"]
+            self.assertNotIn("tailscale", reply)
+        async with self.open(additional_headers={"X-Nexus-Routes": "1"}) as ws:
+            await ws.send(encode("auth", token=reply["token"]))
+            saved = json.loads(await ws.recv())["payload"]
+            self.assertEqual(saved["tailscale"], self.agent.tail)
+            self.assertNotIn("token", saved)
+
     async def test_accent_sync(self):
         command = {
             "v": 1,

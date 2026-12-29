@@ -1,10 +1,10 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 10
-Last completed task: Packaged Windows tray companion and installer, verified release signing and installed the compatible S22 debug update. Command Prompt and PowerShell guidance remains removed.
+Phase: 11
+Last completed task: Installed Phase 11 on Windows and S22. Both listeners verified. Signed release verified. See docs/remote-access.md.
 Dashboard check: 41 Windows tests and Ruff passed. Preview at 1340 x 830 used about 13% of one core animated and under 1% paused. No in-game benchmark. Globe and falling code pause during gamepad use or when minimized. Molecule removed by request. Windows listener verified after restart.
-Next task: Verify clean-PC setup, phone accent sync and startup visuals. Phase 9 launch and Remote Desktop sign-in still await hands-on confirmation.
+Next task: Confirm TOUCH from a separate internet connection when available. No mobile data available during the initial test. Phase 12 remains deferred.
 
 ## Phases
 | Phase | Name | Status |
@@ -21,7 +21,7 @@ Next task: Verify clean-PC setup, phone accent sync and startup visuals. Phase 9
 | 8B | Windows App handoff | Awaiting my test |
 | 9 | App launcher | Awaiting my test |
 | 10 | Polish and packaging | Awaiting clean-PC and device tests |
-| 11 | Remote access | Not started |
+| 11 | Remote access | Awaiting off-network test |
 | 12 | Screen mirroring | Not started |
 
 ## Manual tests waiting for me
@@ -66,3 +66,4 @@ Next task: Verify clean-PC setup, phone accent sync and startup visuals. Phase 9
 - Phase 10. User approved tray and 4.33-second skippable Flutter animation inspired by the clip. Added paired appearance.accent command with capability negotiation, desktop contrast adjustment, opt-in startup, diagnostics and local release signing. See docs/installation.md. Ruff and Flutter analysis clean, 42 Windows and 29 Flutter tests passed. Verified temporary setup staging, shortcut and tray smoke tests, Windows listener, Android release signature and installed debug hash. S22 dozing at initial launch check.
 - Phase 10 fix. Accepted the optional boolean accent capability in both ready schemas while rejecting unknown fields. Smoothed intro transitions and replaced large blur effects. 31 Flutter tests and analysis passed. Temporary Dart-to-Python TLS pairing, reconnect, ping and accent passed. Installed matching-signature profile build on S22, verified hash and observed sustained connection. Rebuilt signed release. Physical scan and animation smoothness await user confirmation.
 - Android branding. Replaced launcher and splash mark with an orbital N. Zoom blends into the original intro by 420 ms. Duration and skip unchanged. Inspected four Flutter frames, 31 tests passed, verified S22 install and cold launch, observed connection and verified signed release.
+- Phase 11. Tailscale installed with approval. Added verified adapter selection, peer separation, optional authenticated route discovery for existing phones and manual pairing support. No firewall changes. 45 Windows and 32 Flutter tests passed, analysis and Ruff clean. Temporary TLS interop, Tailscale ping and S22 TCP connection to the Tailscale listener passed on Wi-Fi. Remote input across separate networks remains unverified.

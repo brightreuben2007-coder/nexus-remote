@@ -26,6 +26,25 @@ class Endpoint {
     this.saved = false,
   });
 
+  static bool tailscale(String ip) {
+    final addr = InternetAddress.tryParse(ip);
+    if (addr == null ||
+        addr.type != InternetAddressType.IPv4 ||
+        addr.address != ip ||
+        ip == '100.100.100.100') {
+      return false;
+    }
+    final b = addr.rawAddress;
+    return b[0] == 100 && b[1] >= 64 && b[1] < 128;
+  }
+
+  Endpoint withTail(String? tail) {
+    if (tail == null || !tailscale(tail)) return this;
+    final routes = [...ips.where((ip) => !tailscale(ip)).take(15), tail];
+    if (routes.join(',') == ips.join(',')) return this;
+    return Endpoint(routes, port, pin, credential, saved: saved);
+  }
+
   static bool local(String ip) {
     final address = InternetAddress.tryParse(ip);
     if (address == null ||
@@ -34,7 +53,8 @@ class Endpoint {
       return false;
     }
     final b = address.rawAddress;
-    return b[0] == 10 ||
+    return tailscale(ip) ||
+        b[0] == 10 ||
         (b[0] == 192 && b[1] == 168) ||
         (b[0] == 172 && b[1] >= 16 && b[1] <= 31);
   }
@@ -80,6 +100,7 @@ class Link {
   final _outbox = <Map<String, dynamic>>[];
   Future<void>? _writing;
   final HttpClient client;
+  String? tail;
   late String pc;
   late String device;
   late String token;
@@ -258,6 +279,13 @@ class Link {
     required bool saved,
   }) {
     final expected = {'pc', 'device', if (!saved) 'token'};
+    if (reply.containsKey('tailscale')) {
+      final route = reply['tailscale'];
+      if (route is! String || !Endpoint.tailscale(route)) {
+        throw const LinkError('INVALID');
+      }
+      expected.add('tailscale');
+    }
     if (reply.containsKey('accent')) {
       if (reply['accent'] is! bool) throw const LinkError('INVALID');
       expected.add('accent');
@@ -273,6 +301,7 @@ class Link {
   }
 
   static Future<Link> open(Endpoint endpoint) async {
+    var pinMismatch = false;
     for (final host in endpoint.ips) {
       var mismatch = false;
       final client =
@@ -290,6 +319,7 @@ class Link {
       try {
         final socket = await WebSocket.connect(
           'wss://$host:${endpoint.port}/',
+          headers: const {'X-Nexus-Routes': '1'},
           customClient: client,
         ).timeout(const Duration(seconds: 6));
         link = Link._(socket, client, host);
@@ -300,6 +330,7 @@ class Link {
             'code': endpoint.credential,
         }, 'ready');
         link.supportsAccent = readySupportsAccent(reply, saved: endpoint.saved);
+        link.tail = reply['tailscale'] as String?;
         link.pc = reply['pc'] as String;
         link.device = reply['device'] as String;
         link.token = endpoint.saved
@@ -314,10 +345,14 @@ class Link {
       } catch (e) {
         link?.close();
         client.close(force: true);
-        if (mismatch) throw const LinkError('PIN');
+        if (mismatch) {
+          pinMismatch = true;
+          continue;
+        }
         if (e is LinkError && e.reason != 'OFFLINE') rethrow;
       }
     }
+    if (pinMismatch) throw const LinkError('PIN');
     throw const LinkError('OFFLINE');
   }
 

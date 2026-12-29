@@ -176,7 +176,7 @@ class _PairingState extends State<Pairing> {
               'INVALID_CODE' => 'Code rejected. Check the code on your PC.',
               'REVOKED' || 'UNAUTHORIZED' =>
                 'Device access ended. Pair again with a new code.',
-              'OFFLINE' => 'PC unreachable. Check the same private Wi-Fi and the PC agent.',
+              'OFFLINE' => 'PC unreachable. Check private Wi-Fi or Tailscale and the PC agent.',
               'STORAGE' =>
                 'Secure storage unavailable. Unlock the phone and retry.',
               _ => 'Invalid details. Check the address, port, fingerprint and code.',

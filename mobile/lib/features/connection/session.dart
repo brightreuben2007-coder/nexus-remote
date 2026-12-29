@@ -133,8 +133,9 @@ class Session extends ChangeNotifier {
       link.onRumble = (large, small) {
         if (id == _generation) onRumble?.call(large, small);
       };
-      if (!endpoint.saved) {
-        final data = endpoint.store(link.token);
+      final updated = endpoint.withTail(link.tail);
+      if (!endpoint.saved || updated != endpoint) {
+        final data = updated.store(link.token);
         try {
           await _storage.write(key: _key, value: data);
         } catch (_) {

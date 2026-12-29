@@ -6,7 +6,22 @@ from ipaddress import ip_address, ip_network
 
 NETWORKS = tuple(map(ip_network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")))
 
-QUERY = """
+TAIL = ip_network("100.64.0.0/10")
+
+
+def tailscale(ip):
+    return ip in TAIL and str(ip) != "100.100.100.100"
+
+
+def permitted_pair(local, remote):
+    if local.is_loopback:
+        return remote.is_loopback
+    if tailscale(local):
+        return tailscale(remote)
+    return all(any(ip in net for net in NETWORKS) for ip in (local, remote))
+
+
+QUERY = r"""
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 while ([Console]::ReadLine() -eq 'check') {
@@ -16,7 +31,23 @@ while ([Console]::ReadLine() -eq 'check') {
                 Get-NetIPAddress -InterfaceIndex $_.InterfaceIndex -AddressFamily IPv4 |
                     Select-Object -ExpandProperty IPAddress
             }
-        [Console]::WriteLine('OK ' + ($ips -join ' '))
+        $tail = ''
+        $cli = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
+        if (Test-Path -LiteralPath $cli) {
+            try {
+                $state = & $cli status --json 2>$null | ConvertFrom-Json
+                if ($LASTEXITCODE -eq 0 -and $state.BackendState -eq 'Running') {
+                    $active = Get-NetIPAddress -InterfaceAlias Tailscale -AddressFamily IPv4 -AddressState Preferred
+                    $match = $active | Where-Object { $_.IPAddress -in $state.TailscaleIPs } | Select-Object -First 1
+                    if ($match) {
+                        $tail = ' TS=' + $match.IPAddress
+                    }
+                }
+            } catch {
+                $tail = ''
+            }
+        }
+        [Console]::WriteLine('OK ' + ($ips -join ' ') + $tail)
     } catch {
         [Console]::WriteLine('ERROR')
     }
@@ -46,8 +77,12 @@ class NetworkProbe:
         line = await proc.stdout.readline()
         if not line.startswith(b"OK ") or not line.endswith(b"\n"):
             raise ValueError("Incomplete network check")
-        ips = {ip_address(item) for item in line[3:].decode("ascii").split()}
-        return sorted(str(ip) for ip in ips if any(ip in net for net in NETWORKS))
+        raw, _, tail = line[3:].decode("ascii").strip().partition("TS=")
+        ips = {ip_address(item) for item in raw.split()}
+        lan = sorted(str(ip) for ip in ips if any(ip in net for net in NETWORKS))
+        if tail and tailscale(ip_address(tail)):
+            return lan[:15] + [tail]
+        return lan[:16]
 
     async def addresses(self):
         try:
