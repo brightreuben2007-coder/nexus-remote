@@ -5,7 +5,7 @@ import json
 import shutil
 import tempfile
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from handlers.mouse import DOWN, MOVE, UP
 from server.authentication import Registry, identity
@@ -30,7 +30,10 @@ async def check():
             data = json.dumps(
                 {"pin": pin, "port": port, "code": registry.code, "measure": True}
             )
-            await asyncio.wait_for(proc.communicate((data + "\n").encode()), 60)
+            with patch("handlers.keyboard.send", side_effect=[True, False]) as emit:
+                await asyncio.wait_for(proc.communicate((data + "\n").encode()), 60)
+                if emit.call_count != 2:
+                    raise RuntimeError("Keyboard delivery failed")
             if proc.returncode:
                 raise SystemExit(proc.returncode)
             events = [call.args for call in agent.mouse.send.call_args_list]

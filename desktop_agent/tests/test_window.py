@@ -23,6 +23,14 @@ class WindowTest(unittest.TestCase):
             window.online(["192.168.1.2"], 48761, "a" * 64)
             window.tick()
             self.assertGreater(len(window.qr.find_all()), 100)
+            for mode in ("light", "dark", "system"):
+                window.choose_mode(mode)
+                window.tick()
+                self.assertEqual(window.mode_file.read_text(), mode)
+                self.assertGreater(len(window.qr.find_all()), 100)
+                self.assertNotEqual(
+                    window.activity.cget("fg"), window.activity.cget("bg")
+                )
             _, label = registry.pair(registry.code)
             window.tick()
             self.assertEqual(len(window.qr.find_all()), 2)

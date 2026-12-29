@@ -157,7 +157,10 @@ class _AccentPickerState extends State<AccentPicker> {
                                   child:
                                       sample.highlight.toARGB32() ==
                                           (0xff000000 | item.value)
-                                      ? const Icon(Icons.check, color: well)
+                                      ? const Icon(
+                                          Icons.check,
+                                          color: Color(0xff161513),
+                                        )
                                       : null,
                                 ),
                               ),
@@ -197,8 +200,8 @@ class _AccentPickerState extends State<AccentPicker> {
                   runSpacing: 8,
                   children: [
                     for (final pair in [
-                      ('ACTIVE', sample.highlight),
-                      ('PRESSED', sample.fill),
+                      ('ACTIVE', visibleAccent(sample.highlight)),
+                      ('PRESSED', visibleFill(sample)),
                     ])
                       Column(
                         mainAxisSize: MainAxisSize.min,
@@ -208,11 +211,12 @@ class _AccentPickerState extends State<AccentPicker> {
                               horizontal: 12,
                               vertical: 6,
                             ),
-                            decoration: frame(sample.highlight).copyWith(
-                              color: pair.$1 == 'PRESSED'
-                                  ? sample.fill
-                                  : surface,
-                            ),
+                            decoration: frame(visibleAccent(sample.highlight))
+                                .copyWith(
+                                  color: pair.$1 == 'PRESSED'
+                                      ? visibleFill(sample)
+                                      : surface,
+                                ),
                             child: Text(pair.$1, style: label(16)),
                           ),
                           Text('#${hex(pair.$2)}', style: body),

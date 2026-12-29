@@ -109,6 +109,25 @@ class Connection(unittest.IsolatedAsyncioTestCase):
             await ws.recv()
             self.assertEqual(self.backend.set_state.call_count, count + 1)
 
+    async def test_keyboard_auth_and_replay(self):
+        from unittest.mock import patch
+
+        from tests.test_keyboard import command
+
+        raw = command({"key": "tab", "modifiers": ["alt"]})
+        with patch("handlers.keyboard.send", return_value=True) as emit:
+            await self.rejected(raw, "UNAUTHORIZED")
+            emit.assert_not_called()
+            async with self.open() as ws:
+                await ws.send(encode("pair", code=self.registry.code))
+                await ws.recv()
+                await ws.send(raw)
+                self.assertTrue(json.loads(await ws.recv())["success"])
+                await ws.send(raw)
+                with self.assertRaises(ConnectionClosed):
+                    await ws.recv()
+            emit.assert_called_once()
+
     async def test_mouse_auth_sequence_and_disconnect(self):
         from handlers.mouse import DOWN, UP
 

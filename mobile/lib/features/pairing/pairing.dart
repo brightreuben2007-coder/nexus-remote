@@ -200,7 +200,7 @@ class _PairingState extends State<Pairing> {
                   style: label(20),
                 ),
               ),
-              const Icon(Icons.chevron_right, color: ink),
+              Icon(Icons.chevron_right, color: ink),
             ],
           ),
         ),

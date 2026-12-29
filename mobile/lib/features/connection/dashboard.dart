@@ -4,6 +4,7 @@ import '../../core/theme/panel.dart';
 import '../../core/theme/accent_picker.dart';
 import '../gamepad/gamepad.dart';
 import '../touchpad/touchpad.dart';
+import '../keyboard/keys.dart';
 import 'session.dart';
 
 class Status extends StatefulWidget {
@@ -113,7 +114,7 @@ class Dashboard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 32),
             child: Column(
               children: [
-                const Icon(Icons.sports_esports, size: 128, color: ink),
+                Icon(Icons.sports_esports, size: 128, color: ink),
                 Text('PAD', style: label(36)),
                 SizedBox(
                   width: 72,
@@ -141,11 +142,13 @@ class Dashboard extends StatelessWidget {
                     width: (c.maxWidth - 4 * (count - 1)) / count,
                     child: KeyFace(
                       action:
-                          mode.key == 'TOUCH' &&
+                          (mode.key == 'TOUCH' || mode.key == 'KEYS') &&
                               session.phase == Phase.connected
                           ? () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => Touchpad(session),
+                                builder: (_) => mode.key == 'KEYS'
+                                    ? KeysScreen(session)
+                                    : Touchpad(session),
                               ),
                             )
                           : null,
@@ -183,7 +186,7 @@ class Dashboard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 16),
-                const Text('--', style: readout),
+                Text('--', style: readout),
               ],
             ),
           ),

@@ -3,18 +3,39 @@ import 'package:flutter/services.dart';
 
 import 'accent.dart';
 
-const background = Color(0xff161513),
-    surface = Color(0xff22211e),
-    well = Color(0xff0f0e0d),
-    outline = Color(0xff56524a),
-    ink = Color(0xffe6dcc8),
-    muted = Color(0xff9a9386),
-    lampOff = Color(0xff5a564f);
-Color get accent => accentPreference.value.highlight;
-Color get pressed => accentPreference.value.fill;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+final appearance = ValueNotifier(ThemeMode.system);
+bool get lightMode =>
+    appearance.value == ThemeMode.light ||
+    (appearance.value == ThemeMode.system &&
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.light);
+const themeStore = FlutterSecureStorage();
+Color get background => Color(lightMode ? 0xfff4f1eb : 0xff161513);
+Color get surface => Color(lightMode ? 0xfffffdf8 : 0xff22211e);
+Color get well => Color(lightMode ? 0xffe9e5dd : 0xff0f0e0d);
+Color get outline => Color(lightMode ? 0xff878177 : 0xff56524a);
+Color get ink => Color(lightMode ? 0xff231f1a : 0xffe6dcc8);
+Color get muted => Color(lightMode ? 0xff605b53 : 0xff9a9386);
+Color get lampOff => Color(lightMode ? 0xff777269 : 0xff5a564f);
+Color get accent => visibleAccent(accentPreference.value.highlight);
+Color visibleAccent(Color raw) {
+  if (!lightMode) return raw;
+  var shade = HSLColor.fromColor(raw);
+  while (shade.toColor().computeLuminance() > .12) {
+    shade = shade.withLightness((shade.lightness - .04).clamp(0, 1));
+  }
+  return shade.toColor();
+}
+
+Color get pressed => visibleFill(accentPreference.value);
+Color visibleFill(AccentPair pair) =>
+    lightMode ? Color.lerp(surface, pair.highlight, .42)! : pair.fill;
 const radius = BorderRadius.all(Radius.circular(8));
-const body = TextStyle(fontFamily: 'Plex', fontSize: 14, color: ink);
-const readout = TextStyle(fontFamily: 'Plex', fontSize: 16, color: ink);
+TextStyle get body => TextStyle(fontFamily: 'Plex', fontSize: 14, color: ink);
+TextStyle get readout =>
+    TextStyle(fontFamily: 'Plex', fontSize: 16, color: ink);
 TextStyle label(double size) => TextStyle(
   fontFamily: 'Barlow',
   fontSize: size,
@@ -22,9 +43,9 @@ TextStyle label(double size) => TextStyle(
   color: ink,
   fontWeight: size >= 30 ? FontWeight.w700 : FontWeight.w600,
 );
-BoxDecoration frame([Color color = outline]) => BoxDecoration(
+BoxDecoration frame([Color? color]) => BoxDecoration(
   borderRadius: radius,
-  border: Border.all(color: color, width: 1.5),
+  border: Border.all(color: color ?? outline, width: 1.5),
 );
 
 class KeyFace extends StatefulWidget {

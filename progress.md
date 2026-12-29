@@ -1,9 +1,9 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 5
-Last completed task: Phase 5 installed on Windows and S22. Saved connection restored.
-Next task: Verify physical TOUCH gestures, vibration, live latency and sustained play.
+Phase: 6
+Last completed task: Phase 6 keyboard and appearance installed on Windows and S22. Connection restored.
+Next task: Check KEYS and appearance on both devices. Await Phase 7 approval.
 
 ## Phases
 | Phase | Name | Status |
@@ -13,8 +13,8 @@ Next task: Verify physical TOUCH gestures, vibration, live latency and sustained
 | 2 | Gamepad core | Awaiting my test |
 | 3 | Gamepad quality | In progress |
 | 4 | Production gamepad backend | Done |
-| 5 | Touchpad | Awaiting my test |
-| 6 | Keyboard | Not started |
+| 5 | Touchpad | Done |
+| 6 | Keyboard | Awaiting my test |
 | 7 | Media | Not started |
 | 8 | System and monitoring | Not started |
 | 9 | App launcher | Not started |
@@ -53,3 +53,4 @@ Next task: Verify physical TOUCH gestures, vibration, live latency and sustained
 - Approved VIIPER and USBip driver installed. Both backends passed live Dart to XInput mapping, watchdog and disconnect checks. 19 Python tests passed. VIIPER selected in local backend.txt. Existing installed companion unchanged pending combined update.
 - Phase 5 adds relative mouse motion, clicks, drag, scroll, sensitivity and release watchdog. 22 Windows tests and 18 Flutter tests passed. Ruff and Flutter analysis clean. Authenticated Dart drag preserved 50 combined movements. Local mean RTT 2.45 ms and jitter 0.23 ms. Windows accepted zero-distance SendInput. Packaged companion installed and listening, VIIPER bound to loopback, XInput slot 0 present. Android debug APK built but USB device unavailable. Physical mouse behavior, S22 layouts and game rumble remain unverified.
 - 2026-12-28 Combined APK installed in place on the S22. Launch succeeded and the same TCP connection remained established on a second check. VIIPER responsive. Dashboard labels were unavailable through accessibility. Physical gestures remain unverified.
+- 2026-12-29 User confirmed TOUCH works. Added approved KEYS layout, Unicode input, shortcuts, one-shot modifiers and input acknowledgments. Light, Dark and System saved independently on each device. 27 Windows tests and 21 Flutter tests passed, Ruff and Flutter analysis clean. Simulated keyboard delivery and authenticated Dart integration passed. Windows and S22 builds installed, connection established. Physical typing, shortcuts and theme checks pending. See docs/keyboard.md.

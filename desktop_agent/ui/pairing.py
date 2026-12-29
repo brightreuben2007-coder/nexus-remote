@@ -2,6 +2,7 @@ import asyncio
 import json
 import time
 import tkinter as tk
+import winreg
 
 import qrcode
 
@@ -9,12 +10,42 @@ BG, PANEL, INK, ORANGE = "#161513", "#22211E", "#E6DCC8", "#FF6A00"
 MONO = ("IBM Plex Mono", -15)
 LABEL = ("Barlow Condensed", -20, "bold")
 MUTED, EDGE, WELL = "#9A9386", "#56524A", "#0F0E0D"
+LIGHT = {
+    BG: "#F4F1EB",
+    PANEL: "#FFFDF8",
+    INK: "#231F1A",
+    ORANGE: "#A33D00",
+    MUTED: "#605B53",
+    EDGE: "#878177",
+    WELL: "#E9E5DD",
+    "#B94700": "#FFCDAB",
+}
+
+
+def system_light():
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+        ) as key:
+            return bool(winreg.QueryValueEx(key, "AppsUseLightTheme")[0])
+    except OSError:
+        return False
 
 
 class PairingWindow:
     def __init__(self, root, agent):
         self.agent = agent
         self.registry = agent.registry
+        self.root = root
+        self.mode_file = self.registry.path.with_name("appearance.txt")
+        try:
+            mode = self.mode_file.read_text(encoding="utf-8").strip()
+        except OSError:
+            mode = "system"
+        self.mode = mode if mode in ("light", "dark", "system") else "system"
+        self.light = False
+        self.next_check = 0
         self.running = True
         self.endpoint = None
         self.last_devices = None
@@ -57,6 +88,21 @@ class PairingWindow:
             root, bg=BG, fg=INK, font=LABEL, justify="left", anchor="w"
         )
         self.activity.pack(fill="x")
+        options = tk.Frame(root, bg=BG)
+        options.pack(fill="x", pady=(8, 0))
+        self.themes = {}
+        for name in ("light", "dark", "system"):
+            button = tk.Button(
+                options,
+                text=name.upper(),
+                relief="flat",
+                font=MONO,
+                command=lambda name=name: self.choose_mode(name),
+                pady=5,
+                cursor="hand2",
+            )
+            button.pack(side="left", expand=True, fill="x", padx=2)
+            self.themes[name] = button
         body = tk.Frame(root, bg=BG)
         body.pack(fill="both", expand=True, pady=(16, 0))
         scan = tk.Frame(body, bg=BG)
@@ -118,6 +164,52 @@ class PairingWindow:
             ),
         )
         self.offline("Checking private network...")
+        self.apply_mode()
+
+    def choose_mode(self, mode):
+        self.mode = mode
+        self.apply_mode()
+        try:
+            self.mode_file.write_text(mode, encoding="utf-8")
+        except OSError:
+            self.activity.configure(text="Could not save appearance")
+
+    def color(self, value):
+        return LIGHT.get(value, value) if self.light else value
+
+    def apply_mode(self):
+        light = self.mode == "light" or (self.mode == "system" and system_light())
+        if self.light != light:
+            self.light = light
+            colors = LIGHT if light else {v: k for k, v in LIGHT.items()}
+            todo = [self.root]
+            while todo:
+                widget = todo.pop()
+                todo.extend(widget.winfo_children())
+                options = set(widget.keys())
+                for option in (
+                    "background",
+                    "foreground",
+                    "activebackground",
+                    "activeforeground",
+                    "disabledforeground",
+                    "highlightcolor",
+                    "highlightbackground",
+                    "selectbackground",
+                ):
+                    if option in options:
+                        value = str(widget.cget(option)).upper()
+                        if value in colors:
+                            widget.configure(**{option: colors[value]})
+            self.listbox.configure(selectforeground=self.color(INK))
+            self.displayed = None if self.registry.code else ""
+        for name, button in self.themes.items():
+            button.configure(
+                bg=self.color(ORANGE if self.mode == name else PANEL),
+                fg=self.color(BG if self.mode == name else INK),
+                activeforeground=self.color(INK),
+                activebackground=self.color("#B94700"),
+            )
 
     def scroll_bounds(self, event):
         self.viewport.configure(scrollregion=self.viewport.bbox("all"))
@@ -183,6 +275,10 @@ class PairingWindow:
         self.refresh.configure(state="normal")
 
     def tick(self):
+        if self.mode == "system" and time.monotonic() >= self.next_check:
+            self.next_check = time.monotonic() + 2
+            if self.light != system_light():
+                self.apply_mode()
         controller = self.agent.controller
         connected = len(self.agent.clients)
         pad = (
@@ -192,7 +288,9 @@ class PairingWindow:
         )
         activity = f"{connected} CONNECTED    /    {pad}"
         if self.activity.cget("text") != activity:
-            self.activity.configure(text=activity, fg=ORANGE if connected else MUTED)
+            self.activity.configure(
+                text=activity, fg=self.color(ORANGE if connected else MUTED)
+            )
         devices = list(self.registry.devices.values())
         if devices != self.last_devices:
             self.remove.configure(state="disabled")
@@ -224,10 +322,14 @@ class PairingWindow:
         )
         if not code:
             self.qr.create_text(
-                160, 142, text="NEXUS", font=("Barlow Condensed", 30, "bold"), fill=INK
+                160,
+                142,
+                text="NEXUS",
+                font=("Barlow Condensed", 30, "bold"),
+                fill=self.color(INK),
             )
             self.qr.create_text(
-                160, 186, text="NEW CODE TO PAIR", font=MONO, fill=ORANGE
+                160, 186, text="NEW CODE TO PAIR", font=MONO, fill=self.color(ORANGE)
             )
             return
         qr = qrcode.QRCode(border=4)

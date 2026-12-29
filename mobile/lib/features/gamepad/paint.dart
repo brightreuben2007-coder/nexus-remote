@@ -36,7 +36,7 @@ class PadPainter extends CustomPainter {
     String value,
     Offset at,
     double size, {
-    Color color = ink,
+    Color? color,
     double? width,
     bool mono = false,
   }) {

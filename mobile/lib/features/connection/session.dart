@@ -25,6 +25,12 @@ class Session extends ChangeNotifier {
   double? get meanLatency => _link?.timing.average;
   void Function(int, int)? onRumble;
   bool get paired => _saved != null;
+  Future<bool> keyboard(Map<String, dynamic> payload) async {
+    final link = _link;
+    if (phase != Phase.connected || link == null) return false;
+    return link.keyboard(payload);
+  }
+
   void sendMouse(Map<String, dynamic> event) {
     if (phase == Phase.connected) _link?.mouse(event);
   }

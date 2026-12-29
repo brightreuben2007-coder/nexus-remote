@@ -325,7 +325,7 @@ class _GamepadState extends State<Gamepad>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       'Rotate your phone or expand the window.',
                       style: body,
                       textAlign: TextAlign.center,

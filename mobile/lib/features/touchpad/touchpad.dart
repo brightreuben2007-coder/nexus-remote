@@ -160,7 +160,7 @@ class _TouchpadState extends State<Touchpad> with WidgetsBindingObserver {
                     children: [
                       Row(
                         children: [
-                          const Expanded(child: Divider(color: outline)),
+                          Expanded(child: Divider(color: outline)),
                           Flexible(
                             flex: 4,
                             child: FittedBox(
@@ -176,7 +176,7 @@ class _TouchpadState extends State<Touchpad> with WidgetsBindingObserver {
                               ),
                             ),
                           ),
-                          const Expanded(child: Divider(color: outline)),
+                          Expanded(child: Divider(color: outline)),
                           const SizedBox(width: 10),
                           SizedBox(
                             width: 82,
@@ -232,7 +232,7 @@ class _TouchpadState extends State<Touchpad> with WidgetsBindingObserver {
                                       ),
                                       Text(hint, style: label(26)),
                                       if (online && fingers.isEmpty)
-                                        const Text(
+                                        Text(
                                           'Tap to click · Hold to drag\nTwo fingers to scroll',
                                           textAlign: TextAlign.center,
                                           style: body,

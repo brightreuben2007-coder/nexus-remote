@@ -48,3 +48,12 @@ Authenticated v1 mouse frames share the increasing gamepad sequence counter. A f
 | up | None | Release the left button |
 
 The phone batches motion over 10 ms. Adjacent unsent movement or wheel deltas are summed up to the frame bounds. Button transitions stay ordered. Only the drag owner can move or release during a drag. Release occurs on cancellation, exit, revocation, disconnect or 300 ms without renewed input.
+
+## Phase 6 keyboard
+
+After authentication, keyboard commands use the v1 command envelope above. Each request_id is a strictly increasing positive decimal string of up to 15 digits per connection. Replays and malformed commands close the connection.
+
+- `keyboard.text` carries only `text`, limited to 512 UTF-16 units. Tab and newline become key presses. Other C0 controls are rejected.
+- `keyboard.key` carries one allowlisted `key` and a `modifiers` list of unique ctrl, shift, alt or win names. Each batch includes all key releases in reverse order.
+
+The response contains the request ID and a success flag. Failure includes an INPUT_BLOCKED error. Success means Windows accepted the input batch. It cannot confirm that the foreground application rendered the text. Never log text or automatically replay an interrupted command.

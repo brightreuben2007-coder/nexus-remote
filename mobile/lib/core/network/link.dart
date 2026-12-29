@@ -84,6 +84,36 @@ class Link {
   late String device;
   late String token;
   int _seq = 0;
+  int _requestId = 0;
+  final _commands = <String, Completer<bool>>{};
+
+  Future<bool> keyboard(Map<String, dynamic> payload) async {
+    if (_failure != null ||
+        socket.readyState != WebSocket.open ||
+        _outbox.length >= 16 ||
+        _commands.length >= 16) {
+      return false;
+    }
+    final id = (++_requestId).toString();
+    final reply = Completer<bool>();
+    _commands[id] = reply;
+    _outbox.add({
+      'v': 1,
+      'type': 'command',
+      'request_id': id,
+      'action': payload.containsKey('text') ? 'keyboard.text' : 'keyboard.key',
+      'payload': payload,
+    });
+    _writing ??= _drain();
+    try {
+      return await reply.future.timeout(const Duration(seconds: 5));
+    } on TimeoutException {
+      _fail('OFFLINE');
+      return false;
+    } finally {
+      _commands.remove(id);
+    }
+  }
 
   void gamepad(Map<String, dynamic> snapshot) {
     _enqueue('gamepad', snapshot);
@@ -151,6 +181,9 @@ class Link {
   void _fail(String reason) {
     _failure ??= LinkError(reason);
     _outbox.clear();
+    for (final command in _commands.values) {
+      if (!command.isCompleted) command.complete(false);
+    }
     final pending = _reply;
     if (pending != null && !pending.isCompleted) {
       pending.completeError(_failure!);
@@ -164,6 +197,18 @@ class Link {
         throw const FormatException();
       }
       final msg = jsonDecode(raw) as Map<String, dynamic>;
+      if (msg['type'] == 'response' && msg['v'] is int && msg['v'] == 1) {
+        final reply = _commands[msg['request_id']];
+        final success = msg['success'] as bool;
+        if (reply == null ||
+            reply.isCompleted ||
+            msg.length != (success ? 4 : 5) ||
+            (!success && msg['error']?['code'] != 'INPUT_BLOCKED')) {
+          throw const FormatException();
+        }
+        reply.complete(success);
+        return;
+      }
       if (msg.length != 3 || msg['v'] is! int || msg['v'] != 1) {
         throw const FormatException();
       }

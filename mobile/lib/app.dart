@@ -15,16 +15,34 @@ class NexusApp extends StatefulWidget {
   State<NexusApp> createState() => _NexusState();
 }
 
-class _NexusState extends State<NexusApp> {
+class _NexusState extends State<NexusApp> with WidgetsBindingObserver {
+  bool selected = false;
+  Future<void> restoreAppearance() async {
+    try {
+      final saved = await themeStore.read(key: 'appearance');
+      if (mounted && !selected && saved != null) {
+        appearance.value = ThemeMode.values.byName(saved);
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    if (appearance.value == ThemeMode.system) refreshTheme();
+  }
+
   late final session = widget.session ?? Session();
   bool loading = true;
   @override
   void initState() {
     super.initState();
     accentPreference.addListener(refreshTheme);
+    appearance.addListener(refreshTheme);
+    WidgetsBinding.instance.addObserver(this);
     loading = widget.session == null;
     if (loading) {
       accentPreference.load();
+      restoreAppearance();
       session.restore().whenComplete(() {
         if (mounted) setState(() => loading = false);
       });
@@ -36,11 +54,13 @@ class _NexusState extends State<NexusApp> {
   @override
   void dispose() {
     accentPreference.removeListener(refreshTheme);
+    appearance.removeListener(refreshTheme);
+    WidgetsBinding.instance.removeObserver(this);
     if (widget.session == null) session.dispose();
     super.dispose();
   }
 
-  Widget get rules => const Expanded(
+  Widget get rules => Expanded(
     child: Column(
       children: [
         Divider(height: 6, thickness: 1.5, color: outline),
@@ -55,11 +75,17 @@ class _NexusState extends State<NexusApp> {
       debugShowCheckedModeBanner: false,
       title: 'NEXUS Remote',
       theme: ThemeData(
-        brightness: Brightness.dark,
+        brightness: lightMode ? Brightness.light : Brightness.dark,
         scaffoldBackgroundColor: background,
         splashFactory: NoSplash.splashFactory,
         fontFamily: 'Plex',
-        colorScheme: ColorScheme.dark(primary: accent, surface: surface),
+        colorScheme: lightMode
+            ? ColorScheme.light(
+                primary: accent,
+                surface: surface,
+                onSurface: ink,
+              )
+            : ColorScheme.dark(primary: accent, surface: surface),
       ),
       home: Scaffold(
         body: SafeArea(
@@ -97,6 +123,61 @@ class _NexusState extends State<NexusApp> {
                           Dashboard(session)
                         else if (!loading)
                           Pairing(session, preview: widget.preview),
+                        const SizedBox(height: 18),
+                        Text('APPEARANCE', style: label(16)),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            for (final mode in [
+                              ThemeMode.light,
+                              ThemeMode.dark,
+                              ThemeMode.system,
+                            ])
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 3,
+                                  ),
+                                  child: KeyFace(
+                                    key: ValueKey(mode),
+                                    highlight: appearance.value == mode,
+                                    action: () async {
+                                      selected = true;
+                                      appearance.value = mode;
+                                      try {
+                                        await themeStore.write(
+                                          key: 'appearance',
+                                          value: mode.name,
+                                        );
+                                      } catch (_) {
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(
+                                                    'Could not save appearance',
+                                                  ),
+                                                ),
+                                              );
+                                        }
+                                      }
+                                    },
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        mode.name.toUpperCase(),
+                                        style: label(16).copyWith(
+                                          color: appearance.value == mode
+                                              ? accent
+                                              : ink,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
                   ),

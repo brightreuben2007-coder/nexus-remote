@@ -34,6 +34,13 @@ Future<void> main() async {
   final second = await Link.open(endpoint(pin, token, saved: true));
   await second.ping();
   if (input['measure'] == true) {
+    if (!await second.keyboard({'text': 'é😀'}) ||
+        await second.keyboard({
+          'key': 'tab',
+          'modifiers': ['alt'],
+        })) {
+      throw StateError('Incorrect keyboard acknowledgment');
+    }
     second.mouse({'op': 'down'});
     for (var i = 0; i < 50; i++) {
       second.mouse({'op': 'move', 'dx': 1, 'dy': -2});

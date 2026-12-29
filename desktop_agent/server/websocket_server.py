@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import socket
 import time
@@ -6,6 +7,7 @@ from ipaddress import ip_address
 
 from gamepad.controller import Controller
 from gamepad.vigem_backend import ViGEmBackend
+from handlers import keyboard
 from handlers.mouse import Mouse
 from protocol.messages import encode, parse
 from server.authentication import digest
@@ -93,6 +95,7 @@ class Agent:
             await ws.send(encode("ready", device=label, **reply))
             start, count = time.monotonic(), 0
             last_seq = -1
+            last_request = 0
             async for raw in ws:
                 if time.monotonic() - start >= 1:
                     start, count = time.monotonic(), 0
@@ -101,6 +104,25 @@ class Agent:
                     await ws.close(1008)
                     return
                 kind, value = parse(raw)
+                if kind == "keyboard":
+                    request, payload = value
+                    if request <= last_request:
+                        raise ValueError
+                    last_request = request
+                    success = keyboard.send(payload)
+                    reply = {
+                        "v": 1,
+                        "type": "response",
+                        "request_id": str(request),
+                        "success": success,
+                    }
+                    if not success:
+                        reply["error"] = {
+                            "code": "INPUT_BLOCKED",
+                            "message": "Check the focused window.",
+                        }
+                    await ws.send(json.dumps(reply))
+                    continue
                 if kind == "mouse":
                     seq, state = value
                     if seq > last_seq:

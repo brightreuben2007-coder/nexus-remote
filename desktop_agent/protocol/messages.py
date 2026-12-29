@@ -1,6 +1,8 @@
 import json
 import re
 
+from handlers.keyboard import KEYS, MODIFIERS
+
 BUTTONS = {
     "a",
     "b",
@@ -60,6 +62,37 @@ def parse(raw):
         raise ValueError
     if kind == "gamepad":
         return snapshot(msg)
+    if kind == "command":
+        if msg.keys() != {"v", "type", "action", "payload", "request_id"}:
+            raise ValueError
+        request = msg["request_id"]
+        if not isinstance(request, str) or not re.fullmatch(
+            "[1-9][0-9]{0,14}", request
+        ):
+            raise ValueError
+        if msg["action"] == "keyboard.text" and data.keys() == {"text"}:
+            text = data["text"]
+            if (
+                not isinstance(text, str)
+                or not 1 <= len(text.encode("utf-16-le")) <= 1024
+            ):
+                raise ValueError
+            if any(ord(ch) < 32 and ch not in "\n\t" for ch in text):
+                raise ValueError
+        elif msg["action"] == "keyboard.key" and data.keys() == {"key", "modifiers"}:
+            key, mods = data["key"], data["modifiers"]
+            if not isinstance(key, str) or key not in KEYS:
+                raise ValueError
+            if (
+                not isinstance(mods, list)
+                or len(mods) > 4
+                or any(not isinstance(m, str) or m not in MODIFIERS for m in mods)
+                or len(set(mods)) != len(mods)
+            ):
+                raise ValueError
+        else:
+            raise ValueError
+        return "keyboard", (int(request), data)
     if kind == "mouse":
         if msg.keys() != {"v", "type", "seq", "payload"}:
             raise ValueError
