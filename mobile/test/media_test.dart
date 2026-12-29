@@ -12,6 +12,7 @@ class Player extends Session {
   final calls = <String>[];
   bool playing = true;
   int volume = 50;
+  int brightness = 40;
   bool muted = false;
   @override
   Future<Map<String, dynamic>?> media(
@@ -21,9 +22,11 @@ class Player extends Session {
     calls.add(action);
     if (action == 'play_pause') playing = !playing;
     if (action == 'volume') volume = payload['level'] as int;
+    if (action == 'brightness') brightness = payload['level'] as int;
     if (action == 'mute') muted = payload['muted'] as bool;
     return {
       'volume': volume,
+      'brightness': brightness,
       'muted': muted,
       'playing': playing,
       'title': 'A long title for a small display',
@@ -67,9 +70,19 @@ void main() {
         containsAllInOrder(['play_pause', 'previous', 'next', 'mute']),
       );
       expect(session.muted, isTrue);
-      await tester.drag(find.byType(Slider), const Offset(45, 0));
+      await tester.drag(find.byType(Slider).first, const Offset(45, 0));
       await tester.pumpAndSettle();
       expect(session.volume, greaterThan(50));
+      final slider = find.byKey(const Key('pc-brightness'));
+      await tester.ensureVisible(slider);
+      await tester.pumpAndSettle();
+      await tester.drag(slider, const Offset(45, 0));
+      await tester.pumpAndSettle();
+      final raised = session.brightness;
+      expect(raised, greaterThan(40));
+      await tester.drag(slider, const Offset(-45, 0));
+      await tester.pumpAndSettle();
+      expect(session.brightness, lessThan(raised));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       final count = session.calls.length;
       await tester.pump(const Duration(seconds: 5));

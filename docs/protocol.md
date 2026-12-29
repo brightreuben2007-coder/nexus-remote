@@ -64,7 +64,8 @@ Media uses the authenticated command envelope and shares the keyboard request co
 
 | Action | Request payload | Result |
 |---|---|---|
-| media.status | Empty | volume, muted, playing, title, artist, art |
+| media.status | Empty | volume, muted, playing, title, artist, art, brightness |
+| media.brightness | level, integer from 0 to 100 | Confirmed display brightness, rounded to the nearest supported step |
 | media.play_pause, media.previous, media.next | Empty | Empty |
 | media.volume | level, an integer from 0 through 100 | volume and muted |
 | media.mute | muted, a boolean | volume and muted |

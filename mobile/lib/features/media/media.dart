@@ -20,6 +20,9 @@ class _MediaState extends State<MediaScreen> with WidgetsBindingObserver {
   bool active = true, polling = false, busy = false, failed = false;
   bool? playing, isMuted;
   int? volume;
+  int? brightness;
+  double? brightnessPreview;
+  bool brightnessFailed = false;
   double? preview;
   String title = '', artist = '';
   String? encoded;
@@ -57,6 +60,8 @@ class _MediaState extends State<MediaScreen> with WidgetsBindingObserver {
       preview = null;
       playing = isMuted = null;
       volume = null;
+      brightness = null;
+      brightnessPreview = null;
       title = artist = '';
       encoded = null;
       art = null;
@@ -94,6 +99,7 @@ class _MediaState extends State<MediaScreen> with WidgetsBindingObserver {
       playing = data['playing'] as bool?;
       isMuted = data['muted'] as bool?;
       volume = (data['volume'] as int?)?.clamp(0, 100);
+      brightness = (data['brightness'] as int?)?.clamp(0, 100);
       if (encoded != data['art']) {
         encoded = data['art'] as String?;
         try {
@@ -119,7 +125,15 @@ class _MediaState extends State<MediaScreen> with WidgetsBindingObserver {
       busy = false;
       preview = null;
       if (id != revision) return;
-      failed = result == null;
+      if (action == 'brightness') {
+        brightnessPreview = null;
+        brightnessFailed = result == null;
+        if (result != null) {
+          brightness = (result['brightness'] as int).clamp(0, 100);
+        }
+      } else {
+        failed = result == null;
+      }
       if (result?['volume'] != null) {
         volume = (result!['volume'] as int).clamp(0, 100);
         isMuted = result['muted'] as bool?;
@@ -159,6 +173,7 @@ class _MediaState extends State<MediaScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final level = preview?.round() ?? volume;
+    final light = brightnessPreview?.round() ?? brightness;
     final fallback = CustomPaint(
       painter: _Vinyl(accent, ink, well),
       child: const SizedBox.expand(),
@@ -332,6 +347,44 @@ class _MediaState extends State<MediaScreen> with WidgetsBindingObserver {
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: Text('BRIGHTNESS', style: label(18))),
+                    Text(
+                      light == null ? '—' : '$light%',
+                      style: readout.copyWith(color: accent),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 60,
+                      child: Icon(Icons.brightness_6_outlined, color: ink),
+                    ),
+                    Expanded(
+                      child: Slider(
+                        key: const Key('pc-brightness'),
+                        value: (light ?? 0).toDouble(),
+                        max: 100,
+                        divisions: 100,
+                        activeColor: accent,
+                        onChanged: online && !busy && brightness != null
+                            ? (v) => setState(() => brightnessPreview = v)
+                            : null,
+                        onChangeEnd: (v) =>
+                            perform('brightness', {'level': v.round()}),
+                      ),
+                    ),
+                  ],
+                ),
+                if (online &&
+                    (brightnessFailed || (brightness == null && !polling)))
+                  Text(
+                    'Brightness control unavailable for this display.',
+                    style: body,
+                  ),
                 if (failed || online && volume == null && !polling)
                   Text(
                     'Check the PC audio device or media player.',

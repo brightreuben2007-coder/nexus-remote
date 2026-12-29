@@ -77,9 +77,10 @@ def parse(raw):
             "media.previous",
             "media.play_pause",
             "media.volume",
+            "media.brightness",
             "media.mute",
         ):
-            if action == "media.volume":
+            if action in ("media.volume", "media.brightness"):
                 if (
                     data.keys() != {"level"}
                     or type(data["level"]) is not int

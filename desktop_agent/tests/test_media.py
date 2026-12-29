@@ -24,6 +24,10 @@ def frame(action, **payload):
 class MediaTests(unittest.IsolatedAsyncioTestCase):
     def test_schema(self):
         for raw in [
+            frame("brightness", level=False),
+            frame("brightness", level=101),
+            frame("brightness", level=-1),
+            frame("brightness", level=9.5),
             frame("volume", level=-1),
             frame("volume", level=101),
             frame("volume", level=True),
@@ -35,7 +39,32 @@ class MediaTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 parse(raw)
         for level in (0, 100):
+            self.assertEqual(parse(frame("brightness", level=level))[0], "media")
             self.assertEqual(parse(frame("volume", level=level))[0], "media")
+
+    def test_display_readback(self):
+        service = Mock()
+        screen = Mock()
+        target = Mock()
+        values = {
+            "InstanceName": "display",
+            "CurrentBrightness": 10,
+            "Level": [0, 10, 20, 30],
+        }
+        screen.Properties_.Item.side_effect = lambda name: Mock(Value=values[name])
+        target.Properties_.Item.return_value.Value = "display"
+        service.ExecQuery.side_effect = lambda query: (
+            [target] if "Methods" in query else [screen]
+        )
+        target.ExecMethod_.return_value = None
+        self.assertEqual(media.display_level(service), 10)
+        self.assertEqual(media.display_level(service, 11), 10)
+        with patch("handlers.media.time.sleep"):
+            self.assertIsNone(media.display_level(service, 20))
+        target.ExecMethod_.side_effect = lambda *_: values.update(CurrentBrightness=20)
+        self.assertEqual(media.display_level(service, 21), 20)
+        service.ExecQuery.side_effect = lambda _: []
+        self.assertIsNone(media.display_level(service))
 
     async def test_media_keys(self):
         with patch.object(media, "inject", return_value=2) as emit:

@@ -3,9 +3,11 @@
 import asyncio
 import base64
 import io
+import time
 
 import comtypes
 from comtypes import COMError
+from comtypes.client import CreateObject
 from handlers.keyboard import EXTENDED, UP, inject
 from PIL import Image
 from pycaw.pycaw import AudioUtilities
@@ -85,7 +87,67 @@ async def metadata(result):
             result["art"] = await cover(props.thumbnail)
 
 
+def display_level(service, level=None):
+    screens = service.ExecQuery("SELECT * FROM WmiMonitorBrightness WHERE Active=True")
+    screen = next(iter(screens), None)
+    if screen is None:
+        return None
+
+    def prop(obj, name):
+        return obj.Properties_.Item(name).Value
+
+    methods = service.ExecQuery(
+        "SELECT * FROM WmiMonitorBrightnessMethods WHERE Active=True"
+    )
+    for target in methods:
+        if prop(target, "InstanceName") != prop(screen, "InstanceName"):
+            continue
+        if level is None:
+            return int(prop(screen, "CurrentBrightness"))
+        supported = prop(screen, "Level")
+        chosen = (
+            min(supported, key=lambda step: abs(step - level)) if supported else level
+        )
+        args = target.Methods_.Item("WmiSetBrightness").InParameters.SpawnInstance_()
+        args.Properties_.Item("Timeout").Value = 0
+        args.Properties_.Item("Brightness").Value = chosen
+        result = target.ExecMethod_("WmiSetBrightness", args)
+        if result is not None and prop(result, "ReturnValue") != 0:
+            return None
+        # Some drivers give no output object, and the reported level can lag.
+        for delay in (0, 0.08, 0.16, 0.32):
+            if delay:
+                time.sleep(delay)
+            current = service.ExecQuery(
+                "SELECT * FROM WmiMonitorBrightness WHERE Active=True"
+            )
+            for item in current:
+                if (
+                    prop(item, "InstanceName") == prop(screen, "InstanceName")
+                    and int(prop(item, "CurrentBrightness")) == chosen
+                ):
+                    return chosen
+        return None
+    return None
+
+
+def brightness(level=None):
+    comtypes.CoInitialize()
+    try:
+        service = CreateObject(
+            "WbemScripting.SWbemLocator", dynamic=True
+        ).ConnectServer(".", r"root\WMI")
+        return display_level(service, level)
+    except (*ERRORS, NameError, TypeError):
+        return None
+    finally:
+        comtypes.CoUninitialize()
+
+
 async def handle(action, payload):
+    if action == "media.brightness":
+        level = await asyncio.to_thread(brightness, payload["level"])
+        return {"brightness": level} if level is not None else None
     if action in KEYS:
         key = KEYS[action]
         count = inject([(key, 0, EXTENDED), (key, 0, EXTENDED | UP)])
@@ -99,6 +161,7 @@ async def handle(action, payload):
             return None
         result = {"volume": None, "muted": None}
     if action == "media.status":
+        result["brightness"] = await asyncio.to_thread(brightness)
         result.update(playing=None, title="", artist="", art=None)
         try:
             await asyncio.wait_for(metadata(result), 1.5)
