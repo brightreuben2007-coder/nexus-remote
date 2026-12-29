@@ -64,6 +64,30 @@ void main() {
       });
       await press('ENTER');
       expect(session.sent.last['modifiers'], isEmpty);
+      await press('START');
+      expect(session.sent.last, {
+        'key': 'esc',
+        'modifiers': ['ctrl'],
+      });
+      await press('WIN+R');
+      expect(session.sent.last, {
+        'key': 'r',
+        'modifiers': ['win'],
+      });
+      final win = tester.getCenter(find.text('WIN'));
+      expect(
+        win.dy,
+        greaterThan(tester.getCenter(find.text('FUNCTION KEYS')).dy),
+      );
+      expect((tester.getCenter(find.text('R')) - win).distance, lessThan(180));
+      await press('WIN');
+      await press('R');
+      expect(session.sent.last, {
+        'key': 'r',
+        'modifiers': ['win'],
+      });
+      await press('R');
+      expect(session.sent.last['modifiers'], isEmpty);
       await press('COPY');
       expect(session.sent.last, {
         'key': 'c',

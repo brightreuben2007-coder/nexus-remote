@@ -118,114 +118,127 @@ class _KeysState extends State<KeysScreen> with WidgetsBindingObserver {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: FittedBox(
-                      alignment: Alignment.centerLeft,
-                      fit: BoxFit.scaleDown,
-                      child: Text('NEXUS  /  KEYS', style: label(32)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        alignment: Alignment.centerLeft,
+                        fit: BoxFit.scaleDown,
+                        child: Text('NEXUS  /  KEYS', style: label(32)),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 78,
-                    child: KeyFace(
-                      action: () => Navigator.pop(context),
-                      child: FittedBox(child: Text('HOME', style: label(16))),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 78,
+                      child: KeyFace(
+                        action: () => Navigator.pop(context),
+                        child: FittedBox(child: Text('HOME', style: label(16))),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Status(widget.session),
-              const SizedBox(height: 16),
-              TextField(
-                controller: draft,
-                enabled: online,
-                readOnly: sending,
-                style: body,
-                minLines: 1,
-                maxLines: 3,
-                autocorrect: false,
-                enableSuggestions: false,
-                enableIMEPersonalizedLearning: false,
-                inputFormatters: [
-                  FilteringTextInputFormatter.deny(
-                    RegExp(r'[\x00-\x08\x0B-\x1F]'),
-                  ),
-                  TextInputFormatter.withFunction(
-                    (old, next) => next.text.length <= 512 ? next : old,
-                  ),
-                ],
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: well,
-                  hintText: 'Type for the focused PC window',
-                  border: const OutlineInputBorder(),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 8),
-              KeyFace(
-                primary: true,
-                highlight: true,
-                action: online && !sending
-                    ? () => dispatch({'text': draft.text})
-                    : null,
-                child: Text(
-                  sending ? 'SENDING' : 'SEND TEXT',
-                  style: label(20),
-                ),
-              ),
-              if (warning != null) Text(warning!, style: body),
-              const SizedBox(height: 16),
-              bank([
-                face('COPY', () => key('c', ['ctrl'])),
-                face('PASTE', () => key('v', ['ctrl'])),
-                face('SWITCH APP', () => key('tab', ['alt'])),
-              ], 3),
-              const SizedBox(height: 16),
-              Text('NEXT KEY', style: label(14).copyWith(color: muted)),
-              const SizedBox(height: 6),
-              bank([
-                for (final mod in ['ctrl', 'alt', 'shift', 'win'])
-                  face(
-                    mod.toUpperCase(),
-                    () => setState(() {
-                      if (!mods.remove(mod)) mods.add(mod);
-                    }),
-                    active: mods.contains(mod),
+                const SizedBox(height: 10),
+                Status(widget.session),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: draft,
+                  enabled: online,
+                  readOnly: sending,
+                  style: body,
+                  minLines: 1,
+                  maxLines: 3,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.deny(
+                      RegExp(r'[\x00-\x08\x0B-\x1F]'),
+                    ),
+                    TextInputFormatter.withFunction(
+                      (old, next) => next.text.length <= 512 ? next : old,
+                    ),
+                  ],
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: well,
+                    hintText: 'Type for the focused PC window',
+                    border: const OutlineInputBorder(),
                   ),
-              ], 4),
-              group(
-                'EDIT & NAVIGATE',
-                [
-                  'esc',
-                  'tab',
-                  'backspace',
-                  'enter',
-                  'left',
-                  'up',
-                  'down',
-                  'right',
-                  'home',
-                  'end',
-                  'delete',
-                  'space',
-                ],
-                4,
-                open: true,
-              ),
-              group('FUNCTION KEYS', [for (int i = 1; i <= 12; i++) 'f$i'], 4),
-              group(
-                'SHORTCUT LETTERS & NUMBERS',
-                'abcdefghijklmnopqrstuvwxyz0123456789'.split(''),
-                5,
-              ),
-            ],
+                ),
+                const SizedBox(height: 8),
+                KeyFace(
+                  primary: true,
+                  highlight: true,
+                  action: online && !sending
+                      ? () => dispatch({'text': draft.text})
+                      : null,
+                  child: Text(
+                    sending ? 'SENDING' : 'SEND TEXT',
+                    style: label(20),
+                  ),
+                ),
+                if (warning != null) Text(warning!, style: body),
+                const SizedBox(height: 16),
+                bank([
+                  face('COPY', () => key('c', ['ctrl'])),
+                  face('PASTE', () => key('v', ['ctrl'])),
+                  face('SWITCH APP', () => key('tab', ['alt'])),
+                ], 3),
+                const SizedBox(height: 6),
+                bank([
+                  face('START', () => key('esc', ['ctrl'])),
+                  face('WIN+R', () => key('r', ['win'])),
+                ], 2),
+                const SizedBox(height: 12),
+                group(
+                  'EDIT & NAVIGATE',
+                  [
+                    'esc',
+                    'tab',
+                    'backspace',
+                    'enter',
+                    'left',
+                    'up',
+                    'down',
+                    'right',
+                    'home',
+                    'end',
+                    'delete',
+                    'space',
+                  ],
+                  4,
+                  open: true,
+                ),
+                group('FUNCTION KEYS', [
+                  for (int i = 1; i <= 12; i++) 'f$i',
+                ], 4),
+                const SizedBox(height: 12),
+                Text('NEXT KEY', style: label(14).copyWith(color: muted)),
+                const SizedBox(height: 6),
+                bank([
+                  for (final mod in ['ctrl', 'alt', 'shift', 'win'])
+                    face(
+                      mod.toUpperCase(),
+                      () => setState(() {
+                        if (!mods.remove(mod)) mods.add(mod);
+                      }),
+                      active: mods.contains(mod),
+                    ),
+                ], 4),
+                const SizedBox(height: 6),
+                bank([
+                  for (final k in 'qwertyuiopasdfghjklzxcvbnm1234567890'.split(
+                    '',
+                  ))
+                    face(k.toUpperCase(), () => key(k)),
+                ], 5),
+              ],
+            ),
           ),
         ),
       ),

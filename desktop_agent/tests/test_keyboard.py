@@ -48,7 +48,12 @@ class KeyboardTests(unittest.TestCase):
         )
 
     def test_shortcuts(self):
+        self.assertEqual(
+            events({"key": "r", "modifiers": ["win"]}),
+            [(91, 0, EXTENDED), (82, 0, 0), (82, 0, UP), (91, 0, EXTENDED | UP)],
+        )
         for key, mod, code, modifier in [
+            ("esc", "ctrl", 27, 17),
             ("c", "ctrl", 67, 17),
             ("v", "ctrl", 86, 17),
             ("tab", "alt", 9, 18),
