@@ -1,6 +1,10 @@
 package com.nexusremote.nexus_remote
 
 import android.os.Build
+import android.content.Intent
+import android.net.Uri
+import android.net.InetAddresses
+import java.net.Inet4Address
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.WindowInsets
@@ -21,6 +25,49 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexus/desktop")
+            .setMethodCallHandler { call, result ->
+                val client = "com.microsoft.rdc.androidx"
+                try {
+                    when (call.method) {
+                        "installed" -> result.success(packageManager.getLaunchIntentForPackage(client) != null)
+                        "store" -> {
+                            val url = Uri.parse("https://play.google.com/store/apps/details?id=$client")
+                            startActivity(Intent(Intent.ACTION_VIEW, url))
+                            result.success(true)
+                        }
+                        "open" -> {
+                            val host = call.arguments as? String
+                            val home = packageManager.getLaunchIntentForPackage(client)
+                            if (home == null) {
+                                result.success("missing")
+                                return@setMethodCallHandler
+                            }
+                            val address = if (host != null && Build.VERSION.SDK_INT >= 29 &&
+                                InetAddresses.isNumericAddress(host)
+                            ) InetAddresses.parseNumericAddress(host) else null
+                            if (address is Inet4Address && address.isSiteLocalAddress &&
+                                address.hostAddress == host
+                            ) {
+                                val uri = Uri.parse("rdp://full%20address=s:$host:3389")
+                                val intent = Intent(Intent.ACTION_VIEW, uri).setPackage(client)
+                                if (intent.resolveActivity(packageManager) != null) {
+                                    startActivity(intent)
+                                    result.success("address")
+                                    return@setMethodCallHandler
+                                }
+                            }
+                            startActivity(home)
+                            result.success("home")
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (error: android.content.ActivityNotFoundException) {
+                    result.error("UNAVAILABLE", "App unavailable", null)
+                } catch (error: SecurityException) {
+                    result.error("DENIED", "Android blocked app launch", null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexus/display")
             .setMethodCallHandler { call, result ->
                 if (call.method == "rumble") {

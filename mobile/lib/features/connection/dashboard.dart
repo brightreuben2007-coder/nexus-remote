@@ -150,7 +150,8 @@ class Dashboard extends StatelessWidget {
                                 'MEDIA',
                                 'SYSTEM',
                               }.contains(mode.key) &&
-                              session.phase == Phase.connected
+                              (session.phase == Phase.connected ||
+                                  (mode.key == 'SYSTEM' && session.paired))
                           ? () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => switch (mode.key) {

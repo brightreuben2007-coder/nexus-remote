@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'remote_desktop.dart';
+
 import '../../core/theme/panel.dart';
 import '../connection/dashboard.dart';
 import '../connection/session.dart';
@@ -263,6 +265,7 @@ class _SystemState extends State<SystemScreen> with WidgetsBindingObserver {
                 Status(widget.session),
                 const SizedBox(height: 20),
                 Meters(widget.session),
+                RemoteDesktop(widget.session),
                 const SizedBox(height: 8),
                 Text('POWER CONTROLS', style: label(17).copyWith(color: muted)),
                 const SizedBox(height: 10),

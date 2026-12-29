@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:nexus_remote/features/system/remote_desktop.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_remote/features/connection/session.dart';
 import 'package:nexus_remote/features/system/system.dart';
 
 class FakePC extends Session {
+  @override
+  String? get connectedHost => phase == Phase.connected ? '192.168.1.5' : null;
   FakePC() {
     phase = Phase.connected;
     pc = 'PC';
@@ -33,6 +37,46 @@ class FakePC extends Session {
 }
 
 void main() {
+  testWidgets(
+    'Remote desktop hands off only a live address or opens the store',
+    (tester) async {
+      const channel = MethodChannel('nexus/desktop');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final calls = <MethodCall>[];
+      bool installed = true;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        if (call.method == 'installed') return installed;
+        if (call.method == 'store') return true;
+        return call.arguments == null ? 'home' : 'address';
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final pc = FakePC();
+      for (final state in ['online', 'offline', 'store']) {
+        pc.phase = state == 'online' ? Phase.connected : Phase.lost;
+        installed = state != 'store';
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ListView(
+                children: [RemoteDesktop(pc, key: ValueKey(state))],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('REMOTE DESKTOP'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text(installed ? 'OPEN WINDOWS APP' : 'GET WINDOWS APP'),
+        );
+        await tester.pumpAndSettle();
+        expect(calls.last.method, installed ? 'open' : 'store');
+        expect(calls.last.arguments, state == 'online' ? '192.168.1.5' : null);
+      }
+    },
+  );
   for (final scale in [1.0, 1.6]) {
     testWidgets('Monitor and confirm at $scale', (tester) async {
       tester.view.physicalSize = const Size(360, 780);

@@ -181,7 +181,8 @@ class Link {
     }
   }
 
-  Link._(this.socket, this.client) {
+  final String host;
+  Link._(this.socket, this.client, this.host) {
     messages = socket.listen(
       _receive,
       onError: (Object error) => _fail('OFFLINE'),
@@ -270,7 +271,7 @@ class Link {
           'wss://$host:${endpoint.port}/',
           customClient: client,
         ).timeout(const Duration(seconds: 6));
-        link = Link._(socket, client);
+        link = Link._(socket, client, host);
         final reply = await link.request(endpoint.saved ? 'auth' : 'pair', {
           if (endpoint.saved)
             'token': endpoint.credential
