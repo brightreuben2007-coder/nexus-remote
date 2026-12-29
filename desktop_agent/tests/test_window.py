@@ -10,6 +10,32 @@ from ui.pairing import PairingWindow
 
 
 class WindowTest(unittest.TestCase):
+    def test_dashboard_motion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = tk.Tk()
+            root.withdraw()
+            self.addCleanup(root.destroy)
+            window = PairingWindow(root, Agent(Registry(Path(directory))))
+            scene = window.scene
+            from unittest.mock import patch
+
+            with (
+                patch.object(scene, "winfo_viewable", return_value=True),
+                patch.object(scene, "winfo_width", return_value=900),
+                patch.object(scene, "winfo_height", return_value=200),
+            ):
+                scene.layout()
+                window.toggle()
+                scene.advance(False)
+                self.assertEqual(scene.elapsed, 0)
+                window.toggle()
+                scene.advance(True)
+                self.assertEqual(scene.elapsed, 0)
+                scene.last = 0
+                scene.advance(False)
+                self.assertGreater(scene.elapsed, 0)
+                self.assertGreater(scene.offset, 0)
+
     def test_qr_lifecycle(self):
         with tempfile.TemporaryDirectory() as directory:
             registry = Registry(Path(directory))

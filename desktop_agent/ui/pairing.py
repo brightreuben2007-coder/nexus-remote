@@ -7,6 +7,8 @@ from tkinter import messagebox
 
 import qrcode
 
+from .visuals import Panorama
+
 BG, PANEL, INK, ORANGE = "#161513", "#22211E", "#E6DCC8", "#FF6A00"
 MONO = ("IBM Plex Mono", -15)
 LABEL = ("Barlow Condensed", -20, "bold")
@@ -63,41 +65,93 @@ class PairingWindow:
             "<MouseWheel>",
             lambda e: self.viewport.yview_scroll(-int(e.delta / 120), "units"),
         )
-        panel = tk.Frame(self.viewport, bg=BG, padx=20, pady=16)
+        panel = tk.Frame(self.viewport, bg=BG, padx=12, pady=12)
         item = self.viewport.create_window(0, 0, anchor="nw", window=panel)
         panel.bind("<Configure>", self.scroll_bounds)
         root.geometry(
-            f"{min(940, root.winfo_screenwidth() - 64)}x{min(650, root.winfo_screenheight() - 100)}"
+            f"{min(1340, root.winfo_screenwidth() - 64)}x{min(830, root.winfo_screenheight() - 100)}"
         )
         root = panel
         root.winfo_toplevel().protocol("WM_DELETE_WINDOW", self.stop)
-        header = tk.Frame(root, bg=BG)
-        header.pack(fill="x")
+        self.header = header = tk.Frame(root, bg=BG)
+        header.pack(fill="x", pady=(0, 12))
+        self.brand = tk.Frame(header, bg=BG)
+        self.brand.grid(row=0, column=0, sticky="w")
+        header.columnconfigure(0, weight=1)
+        tk.Frame(self.brand, bg=ORANGE, width=5, height=28).pack(
+            side="left", padx=(0, 10)
+        )
         tk.Label(
-            header,
+            self.brand,
             text="NEXUS",
             bg=BG,
             fg=INK,
-            font=("Barlow Condensed", -38, "bold"),
+            font=("Barlow Condensed", -34, "bold"),
         ).pack(side="left")
-        tk.Frame(header, bg=EDGE, height=2).pack(
-            side="left", fill="x", expand=True, padx=16
+        tk.Label(self.brand, text=" / REMOTE", bg=BG, fg=MUTED, font=MONO).pack(
+            side="left"
         )
-        tk.Label(header, text="REMOTE", bg=BG, fg=MUTED, font=MONO).pack(side="right")
-        tk.Frame(root, bg=ORANGE, height=3, width=56).pack(anchor="w", pady=(2, 12))
+        self.options = options = tk.Frame(header, bg=BG)
+        options.grid(row=0, column=1, sticky="e")
+        self.motion = tk.Button(
+            options,
+            text="PAUSE",
+            command=self.toggle,
+            relief="flat",
+            bg=WELL,
+            fg=INK,
+            font=("IBM Plex Mono", -13),
+            cursor="hand2",
+            pady=5,
+        )
+        self.motion.pack(side="left", padx=(0, 10))
+        self.scene = Panorama(root)
+        self.scene.pack(fill="x")
+        self.readout = tk.Frame(self.scene, bg=WELL, padx=14, pady=10)
+        tk.Label(
+            self.readout,
+            text="CONNECTION",
+            font=("IBM Plex Mono", -13),
+            fg=MUTED,
+            bg=WELL,
+        ).pack(anchor="w")
         self.activity = tk.Label(
-            root, bg=BG, fg=INK, font=LABEL, justify="left", anchor="w"
+            self.readout,
+            bg=WELL,
+            fg=INK,
+            font=("Barlow Condensed", -26, "bold"),
+            anchor="w",
         )
-        self.activity.pack(fill="x")
-        options = tk.Frame(root, bg=BG)
-        options.pack(fill="x", pady=(8, 0))
+        self.activity.pack(anchor="w")
+        tk.Frame(self.readout, height=2, width=46, bg=ORANGE).pack(
+            anchor="w", pady=(6, 0)
+        )
+        self.pad_box = tk.Frame(self.scene, bg=WELL, padx=14, pady=10)
+        tk.Label(
+            self.pad_box,
+            text="CONTROLLER",
+            font=("IBM Plex Mono", -13),
+            fg=MUTED,
+            bg=WELL,
+        ).pack(anchor="w")
+        self.pad_status = tk.Label(
+            self.pad_box,
+            bg=WELL,
+            fg=INK,
+            font=("Barlow Condensed", -26, "bold"),
+            anchor="w",
+        )
+        self.pad_status.pack(anchor="w")
+        tk.Frame(self.pad_box, height=2, width=46, bg=ORANGE).pack(
+            anchor="w", pady=(6, 0)
+        )
         self.themes = {}
         for name in ("light", "dark", "system"):
             button = tk.Button(
                 options,
                 text=name.upper(),
                 relief="flat",
-                font=MONO,
+                font=("IBM Plex Mono", -13),
                 command=lambda name=name: self.choose_mode(name),
                 pady=5,
                 cursor="hand2",
@@ -106,25 +160,39 @@ class PairingWindow:
             self.themes[name] = button
         body = tk.Frame(root, bg=BG)
         body.pack(fill="both", expand=True, pady=(16, 0))
-        scan = tk.Frame(body, bg=BG)
-        scan.grid(row=0, column=0, sticky="n")
-        tk.Label(scan, text="SCAN WITH YOUR PHONE", bg=BG, fg=INK, font=LABEL).pack(
-            anchor="w", pady=(0, 10)
-        )
-        self.qr = tk.Canvas(scan, width=320, height=320, bg=PANEL, highlightthickness=0)
-        self.qr.pack()
+
+        def card(number, title):
+            box = tk.Frame(
+                body,
+                bg=PANEL,
+                padx=10,
+                pady=10,
+                highlightthickness=1,
+                highlightbackground=EDGE,
+            )
+            row = tk.Frame(box, bg=PANEL)
+            row.pack(fill="x", pady=(0, 10))
+            tk.Label(row, text=number, bg=PANEL, fg=ORANGE, font=MONO).pack(
+                side="left", padx=(4, 10)
+            )
+            tk.Label(row, text=title, bg=PANEL, fg=INK, font=LABEL).pack(side="left")
+            tk.Frame(row, height=1, bg=EDGE).pack(
+                side="left", padx=10, fill="x", expand=True
+            )
+            return box
+
+        self.scan = scan = card("01", "SCAN WITH YOUR PHONE")
+        self.devices = devices = card("03", "PAIRED DEVICES")
+        self.apps = apps = card("04", "APP LAUNCHER")
+        self.qr = tk.Canvas(scan, width=320, height=320, bg=WELL, highlightthickness=0)
+        self.qr.pack(expand=True)
         self.status = tk.Label(
-            scan, bg=BG, fg=ORANGE, font=MONO, wraplength=315, justify="left"
+            scan, bg=PANEL, fg=ORANGE, font=MONO, wraplength=315, justify="left"
         )
-        self.status.pack(anchor="w", pady=10)
-        info = tk.Frame(body, bg=BG)
-        info.grid(row=0, column=1, sticky="nsew")
-        body.columnconfigure(0, weight=1)
+        self.status.pack(pady=(6, 0))
+        info = card("02", "MANUAL PAIRING")
         self.body, self.info, self.item = body, info, item
         self.viewport.bind("<Configure>", self.resize)
-        tk.Label(info, text="MANUAL PAIRING", bg=BG, fg=INK, font=LABEL).pack(
-            anchor="w", pady=(0, 10)
-        )
         self.details = tk.Label(
             info,
             bg=WELL,
@@ -136,17 +204,15 @@ class PairingWindow:
             padx=12,
             pady=12,
         )
-        self.details.pack(fill="x")
+        self.details.pack(fill="both", expand=True)
         self.refresh = self.button(info, "NEW PAIRING CODE", self.registry.refresh)
-        tk.Label(info, text="PAIRED DEVICES", bg=BG, fg=INK, font=LABEL).pack(
-            anchor="w"
-        )
+        self.refresh.configure(bg=ORANGE, fg=BG)
         self.listbox = tk.Listbox(
-            info,
-            bg=PANEL,
+            devices,
+            bg=WELL,
             fg=INK,
             selectbackground="#B94700",
-            height=3,
+            height=4,
             highlightthickness=1,
             highlightbackground=EDGE,
             highlightcolor=ORANGE,
@@ -155,8 +221,8 @@ class PairingWindow:
             font=MONO,
             exportselection=False,
         )
-        self.listbox.pack(fill="x")
-        self.remove = self.button(info, "REVOKE SELECTED", self.revoke)
+        self.listbox.pack(fill="both", expand=True)
+        self.remove = self.button(devices, "REVOKE SELECTED", self.revoke)
         self.remove.configure(state="disabled")
         self.listbox.bind(
             "<<ListboxSelect>>",
@@ -164,12 +230,9 @@ class PairingWindow:
                 state="normal" if self.listbox.curselection() else "disabled"
             ),
         )
-        tk.Label(scan, text="APP LAUNCHER", bg=BG, fg=INK, font=LABEL).pack(
-            anchor="w", pady=(8, 4)
-        )
         self.app_list = tk.Listbox(
-            scan,
-            bg=PANEL,
+            apps,
+            bg=WELL,
             fg=INK,
             selectbackground="#B94700",
             height=4,
@@ -180,16 +243,20 @@ class PairingWindow:
             font=MONO,
             exportselection=False,
         )
-        self.app_list.pack(fill="x")
-        actions = tk.Frame(scan, bg=BG)
+        self.app_list.pack(fill="both", expand=True)
+        actions = tk.Frame(apps, bg=PANEL)
         actions.pack(fill="x")
         for title, command in (("ADD", self.choose_app), ("REMOVE", self.remove_app)):
-            cell = tk.Frame(actions, bg=BG)
+            cell = tk.Frame(actions, bg=PANEL)
             cell.pack(side="left", expand=True, fill="x", padx=2)
             self.button(cell, title, command)
         self.refresh_apps()
         self.offline("Checking private network...")
         self.apply_mode()
+
+    def toggle(self):
+        self.scene.paused = not self.scene.paused
+        self.motion.configure(text="RESUME" if self.scene.paused else "PAUSE")
 
     def refresh_apps(self):
         self.app_list.delete(0, "end")
@@ -264,6 +331,8 @@ class PairingWindow:
                             widget.configure(**{option: colors[value]})
             self.listbox.configure(selectforeground=self.color(INK))
             self.displayed = None if self.registry.code else ""
+        self.scene.theme(self.color(WELL), self.color(INK), self.color(ORANGE))
+        self.app_list.configure(selectforeground=self.color(INK))
         for name, button in self.themes.items():
             button.configure(
                 bg=self.color(ORANGE if self.mode == name else PANEL),
@@ -284,17 +353,54 @@ class PairingWindow:
     def resize(self, event):
         width = event.width
         self.viewport.itemconfigure(self.item, width=width)
-        wide = width >= 820
-        self.info.grid_configure(
-            row=0 if wide else 1, column=1 if wide else 0, padx=(20 if wide else 0, 0)
+        wide = width >= 800
+        full = width >= 1180
+        self.options.grid_configure(
+            row=0 if wide else 1, column=int(wide), sticky="e" if wide else "w"
         )
-        self.body.columnconfigure(
-            1, weight=2 if wide else 0, minsize=425 if wide else 0
+        self.scene.configure(
+            height=240
+            if not wide
+            else max(160, min(300, self.viewport.winfo_height() - 570, width // 4))
         )
+        if wide:
+            self.readout.place(relx=0.034, rely=0.5, anchor="w")
+        else:
+            self.readout.place(relx=0, rely=1, anchor="sw")
+        self.pad_box.place(
+            relx=0.966 if wide else 1,
+            rely=0.5 if wide else 1,
+            anchor="e" if wide else "se",
+        )
+        for i in range(3):
+            self.body.columnconfigure(
+                i,
+                weight=int(i == 0 or (i == 1 and wide) or (i == 2 and full)),
+                minsize=0,
+                uniform="cards"
+                if i == 0 or (i == 1 and wide) or (i == 2 and full)
+                else "",
+            )
+
+        def position(box, row, col, span=1):
+            box.grid(
+                row=row,
+                column=col,
+                rowspan=span,
+                sticky="nsew",
+                padx=(12 if col else 0, 0),
+                pady=(12 if row else 0, 0),
+            )
+
+        position(self.scan, 0, 0, 2 if full else 1)
+        position(self.info, 0 if wide else 1, int(wide), 2 if full else 1)
+        position(
+            self.devices, 0 if full else 1 if wide else 2, 2 if full else int(wide)
+        )
+        position(self.apps, 1 if wide else 3, 2 if full else 0)
         self.details.configure(
-            wraplength=max(200, min(380, width - (430 if wide else 72)))
+            wraplength=max(240, (width - 24) // (3 if full else 2 if wide else 1) - 68)
         )
-        self.activity.configure(wraplength=max(200, width - 48))
         self.scroll_bounds(event)
 
     def button(self, parent, title, action):
@@ -302,17 +408,17 @@ class PairingWindow:
             parent,
             text=title,
             command=action,
-            bg=PANEL,
+            bg=BG,
             fg=INK,
             activebackground="#B94700",
             disabledforeground=MUTED,
             activeforeground=INK,
             relief="flat",
             cursor="hand2",
-            pady=6,
+            pady=3,
             font=LABEL,
         )
-        button.pack(fill="x", pady=8)
+        button.pack(fill="x", pady=(8, 0))
         return button
 
     def stop(self):
@@ -341,13 +447,21 @@ class PairingWindow:
             if self.light != system_light():
                 self.apply_mode()
         controller = self.agent.controller
+        self.scene.advance(controller.connected)
         connected = len(self.agent.clients)
         pad = (
             "DRIVER ERROR"
             if controller.failed
             else ("X360 READY" if controller.connected else "PAD STANDBY")
         )
-        activity = f"{connected} CONNECTED    /    {pad}"
+        activity = f"{connected} CONNECTED"
+        if self.pad_status.cget("text") != pad:
+            self.pad_status.configure(
+                text=pad,
+                fg=self.color(
+                    ORANGE if controller.connected or controller.failed else INK
+                ),
+            )
         if self.activity.cget("text") != activity:
             self.activity.configure(
                 text=activity, fg=self.color(ORANGE if connected else MUTED)

@@ -2,7 +2,8 @@
 
 ## Current position
 Phase: 9
-Last completed task: Phase 9 installed. Phone APK verified by hash and connected.
+Last completed task: Phase 9 Windows dashboard redesigned and installed. Android unchanged.
+Dashboard check: 41 Windows tests and Ruff passed. Preview at 1340 x 830 used about 13% of one core animated and under 1% paused. No in-game benchmark. Globe and falling code pause during gamepad use or when minimized. Molecule removed by request. Windows listener verified after restart.
 Next task: Verify launcher with an approved app and await Phase 10 approval. Remote Desktop sign-in remains unverified.
 
 ## Phases
