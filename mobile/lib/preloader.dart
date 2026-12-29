@@ -159,8 +159,61 @@ class _LaunchPainter extends CustomPainter {
       hair.color = Colors.white.withValues(alpha: .38 * opacity);
     }
 
+    // Android hands off a 288 dp splash drawable. Align its 108-unit
+    // viewport with the first ring before revealing the original sequence.
+    if (t < .42) {
+      final reveal = ease(.08, .42);
+      final start = math.min(288 / 108 / unit, 116 / 29);
+      final scale = start + (116 / 29 - start) * reveal;
+      canvas.save();
+      canvas.scale(scale);
+      final alpha = 1 - ease(.17, .42);
+      canvas.drawArc(
+        Rect.fromCircle(center: Offset.zero, radius: 29),
+        -math.pi / 18,
+        5 * math.pi / 3,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 4 - 3 * reveal
+          ..color = Color.lerp(
+            const Color(0xffff6a00),
+            hue,
+            reveal,
+          )!.withValues(alpha: alpha),
+      );
+      canvas.drawCircle(
+        const Offset(22.2, -18.6),
+        4,
+        Paint()..color = Colors.white.withValues(alpha: alpha),
+      );
+      final zoom = Curves.easeInCubic.transform(phase(.045, .37));
+      canvas.scale(1 + zoom * 11);
+      canvas.translate(-54, -54);
+      final mark = Path()
+        ..moveTo(35, 68)
+        ..lineTo(42, 40)
+        ..lineTo(50, 40)
+        ..lineTo(60, 55)
+        ..lineTo(64, 40)
+        ..lineTo(72, 40)
+        ..lineTo(65, 68)
+        ..lineTo(57, 68)
+        ..lineTo(47, 53)
+        ..lineTo(43, 68)
+        ..close();
+      canvas.drawPath(
+        mark,
+        Paint()..color = Colors.white.withValues(alpha: 1 - ease(.12, .33)),
+      );
+      canvas.restore();
+    }
     if (t < .91) {
-      ring(116 - 12 * ease(.14, .65) + 85 * ease(.65, .91), 1 - ease(.6, .91));
+      ring(
+        116 - 12 * ease(.14, .65) + 85 * ease(.65, .91),
+        ease(.17, .42) * (1 - ease(.6, .91)),
+      );
     }
     if (t > .56 && t < 1.72) {
       final f = phase(.56, 1.72);
