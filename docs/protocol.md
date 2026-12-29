@@ -57,3 +57,16 @@ After authentication, keyboard commands use the v1 command envelope above. Each 
 - `keyboard.key` carries one allowlisted `key` and a `modifiers` list of unique ctrl, shift, alt or win names. Each batch includes all key releases in reverse order.
 
 The response contains the request ID and a success flag. Failure includes an INPUT_BLOCKED error. Success means Windows accepted the input batch. It cannot confirm that the foreground application rendered the text. Never log text or automatically replay an interrupted command.
+
+## Phase 7 media
+
+Media uses the authenticated command envelope and shares the keyboard request counter. Successful responses include a payload. No playback data is broadcast to inactive clients.
+
+| Action | Request payload | Result |
+|---|---|---|
+| media.status | Empty | volume, muted, playing, title, artist, art |
+| media.play_pause, media.previous, media.next | Empty | Empty |
+| media.volume | level, an integer from 0 through 100 | volume and muted |
+| media.mute | muted, a boolean | volume and muted |
+
+Missing device readings, playback state and artwork may be null. Artwork is an in-memory base64 JPEG of at most 3900 bytes before encoding. The full frame remains subject to the 8192-byte limit. The screen polls every two seconds while active and connected.

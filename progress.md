@@ -1,9 +1,9 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 6
-Last completed task: Phase 6 keyboard and appearance installed on Windows and S22. Connection restored.
-Next task: Check KEYS and appearance on both devices. Await Phase 7 approval.
+Phase: 7
+Last completed task: Phase 7 MEDIA installed on Windows and S22. Connection restored.
+Next task: Verify playback, track details, artwork and volume with an active Windows player. Await Phase 8 approval.
 
 ## Phases
 | Phase | Name | Status |
@@ -14,8 +14,8 @@ Next task: Check KEYS and appearance on both devices. Await Phase 7 approval.
 | 3 | Gamepad quality | In progress |
 | 4 | Production gamepad backend | Done |
 | 5 | Touchpad | Done |
-| 6 | Keyboard | Awaiting my test |
-| 7 | Media | Not started |
+| 6 | Keyboard | Done |
+| 7 | Media | Awaiting my test |
 | 8 | System and monitoring | Not started |
 | 9 | App launcher | Not started |
 | 10 | Polish and packaging | Not started |
@@ -54,3 +54,4 @@ Next task: Check KEYS and appearance on both devices. Await Phase 7 approval.
 - Phase 5 adds relative mouse motion, clicks, drag, scroll, sensitivity and release watchdog. 22 Windows tests and 18 Flutter tests passed. Ruff and Flutter analysis clean. Authenticated Dart drag preserved 50 combined movements. Local mean RTT 2.45 ms and jitter 0.23 ms. Windows accepted zero-distance SendInput. Packaged companion installed and listening, VIIPER bound to loopback, XInput slot 0 present. Android debug APK built but USB device unavailable. Physical mouse behavior, S22 layouts and game rumble remain unverified.
 - 2026-12-28 Combined APK installed in place on the S22. Launch succeeded and the same TCP connection remained established on a second check. VIIPER responsive. Dashboard labels were unavailable through accessibility. Physical gestures remain unverified.
 - 2026-12-29 User confirmed TOUCH works. Added approved KEYS layout, Unicode input, shortcuts, one-shot modifiers and input acknowledgments. Light, Dark and System saved independently on each device. 27 Windows tests and 21 Flutter tests passed, Ruff and Flutter analysis clean. Simulated keyboard delivery and authenticated Dart integration passed. Windows and S22 builds installed, connection established. Physical typing, shortcuts and theme checks pending. See docs/keyboard.md.
+- 2026-12-29 User confirmed Phase 6. Phase 7 adds playback keys, default endpoint volume and mute, optional metadata and bounded artwork. 32 Windows and 23 Flutter tests passed. Authenticated status read verified, no active player during the check. Commands tested with mocks. Ruff and Flutter analysis clean. Both apps updated in place and S22 reconnected. See docs/media.md.

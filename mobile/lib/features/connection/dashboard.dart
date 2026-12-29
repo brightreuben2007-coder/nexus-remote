@@ -5,6 +5,7 @@ import '../../core/theme/accent_picker.dart';
 import '../gamepad/gamepad.dart';
 import '../touchpad/touchpad.dart';
 import '../keyboard/keys.dart';
+import '../media/media.dart';
 import 'session.dart';
 
 class Status extends StatefulWidget {
@@ -142,13 +143,15 @@ class Dashboard extends StatelessWidget {
                     width: (c.maxWidth - 4 * (count - 1)) / count,
                     child: KeyFace(
                       action:
-                          (mode.key == 'TOUCH' || mode.key == 'KEYS') &&
+                          const {'TOUCH', 'KEYS', 'MEDIA'}.contains(mode.key) &&
                               session.phase == Phase.connected
                           ? () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => mode.key == 'KEYS'
-                                    ? KeysScreen(session)
-                                    : Touchpad(session),
+                                builder: (_) => switch (mode.key) {
+                                  'KEYS' => KeysScreen(session),
+                                  'MEDIA' => MediaScreen(session),
+                                  _ => Touchpad(session),
+                                },
                               ),
                             )
                           : null,

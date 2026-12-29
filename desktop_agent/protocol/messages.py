@@ -70,6 +70,28 @@ def parse(raw):
             "[1-9][0-9]{0,14}", request
         ):
             raise ValueError
+        action = msg["action"]
+        if action in (
+            "media.status",
+            "media.next",
+            "media.previous",
+            "media.play_pause",
+            "media.volume",
+            "media.mute",
+        ):
+            if action == "media.volume":
+                if (
+                    data.keys() != {"level"}
+                    or type(data["level"]) is not int
+                    or not 0 <= data["level"] <= 100
+                ):
+                    raise ValueError
+            elif action == "media.mute":
+                if data.keys() != {"muted"} or type(data["muted"]) is not bool:
+                    raise ValueError
+            elif data:
+                raise ValueError
+            return "media", (int(request), (action, data))
         if msg["action"] == "keyboard.text" and data.keys() == {"text"}:
             text = data["text"]
             if (

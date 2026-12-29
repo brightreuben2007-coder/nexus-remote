@@ -7,7 +7,7 @@ from ipaddress import ip_address
 
 from gamepad.controller import Controller
 from gamepad.vigem_backend import ViGEmBackend
-from handlers import keyboard
+from handlers import keyboard, media
 from handlers.mouse import Mouse
 from protocol.messages import encode, parse
 from server.authentication import digest
@@ -104,24 +104,33 @@ class Agent:
                     await ws.close(1008)
                     return
                 kind, value = parse(raw)
-                if kind == "keyboard":
+                if kind in ("keyboard", "media"):
                     request, payload = value
                     if request <= last_request:
                         raise ValueError
                     last_request = request
-                    success = keyboard.send(payload)
+                    result = None
+                    if kind == "media":
+                        result = await media.handle(*payload)
+                        if digest(token) not in self.registry.devices:
+                            return
+                        success = result is not None
+                    else:
+                        success = keyboard.send(payload)
                     reply = {
                         "v": 1,
                         "type": "response",
                         "request_id": str(request),
                         "success": success,
                     }
+                    if result is not None:
+                        reply["payload"] = result
                     if not success:
                         reply["error"] = {
                             "code": "INPUT_BLOCKED",
                             "message": "Check the focused window.",
                         }
-                    await ws.send(json.dumps(reply))
+                    await ws.send(json.dumps(reply, ensure_ascii=False))
                     continue
                 if kind == "mouse":
                     seq, state = value

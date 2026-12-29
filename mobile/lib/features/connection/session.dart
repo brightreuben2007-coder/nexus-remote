@@ -25,6 +25,15 @@ class Session extends ChangeNotifier {
   double? get meanLatency => _link?.timing.average;
   void Function(int, int)? onRumble;
   bool get paired => _saved != null;
+  Future<Map<String, dynamic>?> media(
+    String action, [
+    Map<String, dynamic> payload = const {},
+  ]) async {
+    final link = _link;
+    if (phase != Phase.connected || link == null) return null;
+    return link.command('media.$action', payload);
+  }
+
   Future<bool> keyboard(Map<String, dynamic> payload) async {
     final link = _link;
     if (phase != Phase.connected || link == null) return false;

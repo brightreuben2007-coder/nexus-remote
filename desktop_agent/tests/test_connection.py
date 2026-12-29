@@ -109,6 +109,27 @@ class Connection(unittest.IsolatedAsyncioTestCase):
             await ws.recv()
             self.assertEqual(self.backend.set_state.call_count, count + 1)
 
+    async def test_media_only_after_auth(self):
+        from unittest.mock import patch
+
+        from tests.test_media import frame as media_frame
+
+        raw = media_frame("volume", level=25)
+        with patch(
+            "handlers.media.handle", return_value={"volume": 25, "muted": False}
+        ) as apply:
+            await self.rejected(raw, "UNAUTHORIZED")
+            apply.assert_not_called()
+            async with self.open() as ws:
+                await ws.send(encode("pair", code=self.registry.code))
+                await ws.recv()
+                await ws.send(raw)
+                self.assertEqual(json.loads(await ws.recv())["payload"]["volume"], 25)
+                await ws.send(raw)
+                with self.assertRaises(ConnectionClosed):
+                    await ws.recv()
+            apply.assert_awaited_once()
+
     async def test_keyboard_auth_and_replay(self):
         from unittest.mock import patch
 

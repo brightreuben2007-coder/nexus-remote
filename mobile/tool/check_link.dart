@@ -34,6 +34,12 @@ Future<void> main() async {
   final second = await Link.open(endpoint(pin, token, saved: true));
   await second.ping();
   if (input['measure'] == true) {
+    final status = await second.command('media.status', {});
+    if (status == null ||
+        !status.containsKey('volume') ||
+        !status.containsKey('playing')) {
+      throw StateError('Missing media status');
+    }
     if (!await second.keyboard({'text': 'é😀'}) ||
         await second.keyboard({
           'key': 'tab',

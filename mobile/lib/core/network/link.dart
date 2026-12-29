@@ -85,23 +85,34 @@ class Link {
   late String token;
   int _seq = 0;
   int _requestId = 0;
-  final _commands = <String, Completer<bool>>{};
+  final _commands = <String, Completer<Map<String, dynamic>?>>{};
 
   Future<bool> keyboard(Map<String, dynamic> payload) async {
+    return await command(
+          payload.containsKey('text') ? 'keyboard.text' : 'keyboard.key',
+          payload,
+        ) !=
+        null;
+  }
+
+  Future<Map<String, dynamic>?> command(
+    String action,
+    Map<String, dynamic> payload,
+  ) async {
     if (_failure != null ||
         socket.readyState != WebSocket.open ||
         _outbox.length >= 16 ||
         _commands.length >= 16) {
-      return false;
+      return null;
     }
     final id = (++_requestId).toString();
-    final reply = Completer<bool>();
+    final reply = Completer<Map<String, dynamic>?>();
     _commands[id] = reply;
     _outbox.add({
       'v': 1,
       'type': 'command',
       'request_id': id,
-      'action': payload.containsKey('text') ? 'keyboard.text' : 'keyboard.key',
+      'action': action,
       'payload': payload,
     });
     _writing ??= _drain();
@@ -109,7 +120,7 @@ class Link {
       return await reply.future.timeout(const Duration(seconds: 5));
     } on TimeoutException {
       _fail('OFFLINE');
-      return false;
+      return null;
     } finally {
       _commands.remove(id);
     }
@@ -182,7 +193,7 @@ class Link {
     _failure ??= LinkError(reason);
     _outbox.clear();
     for (final command in _commands.values) {
-      if (!command.isCompleted) command.complete(false);
+      if (!command.isCompleted) command.complete(null);
     }
     final pending = _reply;
     if (pending != null && !pending.isCompleted) {
@@ -202,11 +213,15 @@ class Link {
         final success = msg['success'] as bool;
         if (reply == null ||
             reply.isCompleted ||
-            msg.length != (success ? 4 : 5) ||
+            msg.length != (success && !msg.containsKey('payload') ? 4 : 5) ||
             (!success && msg['error']?['code'] != 'INPUT_BLOCKED')) {
           throw const FormatException();
         }
-        reply.complete(success);
+        reply.complete(
+          success
+              ? (msg['payload'] ?? <String, dynamic>{}) as Map<String, dynamic>
+              : null,
+        );
         return;
       }
       if (msg.length != 3 || msg['v'] is! int || msg['v'] != 1) {
