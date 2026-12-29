@@ -3,6 +3,7 @@ import json
 import time
 import tkinter as tk
 import winreg
+from tkinter import messagebox
 
 import qrcode
 
@@ -163,8 +164,68 @@ class PairingWindow:
                 state="normal" if self.listbox.curselection() else "disabled"
             ),
         )
+        tk.Label(scan, text="APP LAUNCHER", bg=BG, fg=INK, font=LABEL).pack(
+            anchor="w", pady=(8, 4)
+        )
+        self.app_list = tk.Listbox(
+            scan,
+            bg=PANEL,
+            fg=INK,
+            selectbackground="#B94700",
+            height=4,
+            width=1,
+            highlightthickness=1,
+            highlightbackground=EDGE,
+            relief="flat",
+            font=MONO,
+            exportselection=False,
+        )
+        self.app_list.pack(fill="x")
+        actions = tk.Frame(scan, bg=BG)
+        actions.pack(fill="x")
+        for title, command in (("ADD", self.choose_app), ("REMOVE", self.remove_app)):
+            cell = tk.Frame(actions, bg=BG)
+            cell.pack(side="left", expand=True, fill="x", padx=2)
+            self.button(cell, title, command)
+        self.refresh_apps()
         self.offline("Checking private network...")
         self.apply_mode()
+
+    def refresh_apps(self):
+        self.app_list.delete(0, "end")
+        for name in self.agent.launcher.allowed.values():
+            self.app_list.insert("end", name)
+
+    def choose_app(self):
+        launcher = self.agent.launcher
+        menu = tk.Menu(
+            self.root, tearoff=False, bg=self.color(PANEL), fg=self.color(INK)
+        )
+        for name in launcher.catalog:
+            if name not in launcher.allowed.values():
+                menu.add_command(
+                    label=name, command=lambda n=name: self.edit_apps(launcher.add, n)
+                )
+        if menu.index("end") is None:
+            menu.add_command(label="No more supported apps", state="disabled")
+        menu.tk_popup(self.root.winfo_pointerx(), self.root.winfo_pointery())
+
+    def edit_apps(self, operation, value):
+        try:
+            operation(value)
+            self.refresh_apps()
+        except OSError:
+            messagebox.showerror(
+                "App launcher",
+                "Could not save changes. Your list is unchanged.",
+                parent=self.root,
+            )
+
+    def remove_app(self):
+        selection = self.app_list.curselection()
+        if selection:
+            launcher = self.agent.launcher
+            self.edit_apps(launcher.remove, list(launcher.allowed)[selection[0]])
 
     def choose_mode(self, mode):
         self.mode = mode

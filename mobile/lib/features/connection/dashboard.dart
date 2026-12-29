@@ -7,6 +7,7 @@ import '../touchpad/touchpad.dart';
 import '../keyboard/keys.dart';
 import '../media/media.dart';
 import '../system/system.dart';
+import '../launcher/apps.dart';
 import 'session.dart';
 
 class Status extends StatefulWidget {
@@ -149,6 +150,7 @@ class Dashboard extends StatelessWidget {
                                 'KEYS',
                                 'MEDIA',
                                 'SYSTEM',
+                                'APPS',
                               }.contains(mode.key) &&
                               (session.phase == Phase.connected ||
                                   (mode.key == 'SYSTEM' && session.paired))
@@ -158,6 +160,7 @@ class Dashboard extends StatelessWidget {
                                   'KEYS' => KeysScreen(session),
                                   'MEDIA' => MediaScreen(session),
                                   'SYSTEM' => SystemScreen(session),
+                                  'APPS' => AppsScreen(session),
                                   _ => Touchpad(session),
                                 },
                               ),

@@ -25,6 +25,15 @@ class Session extends ChangeNotifier {
   double? get meanLatency => _link?.timing.average;
   void Function(int, int)? onRumble;
   bool get paired => _saved != null;
+  Future<Map<String, dynamic>?> apps(
+    String action, [
+    Map<String, dynamic> payload = const {},
+  ]) async {
+    final link = _link;
+    if (phase != Phase.connected || link == null) return null;
+    return link.command('apps.$action', payload);
+  }
+
   String? get connectedHost => phase == Phase.connected ? _link?.host : null;
   Future<Map<String, dynamic>?> system(
     String action, [

@@ -109,6 +109,23 @@ class Connection(unittest.IsolatedAsyncioTestCase):
             await ws.recv()
             self.assertEqual(self.backend.set_state.call_count, count + 1)
 
+    async def test_app_ids_only_after_auth(self):
+        raw = json.dumps(
+            {
+                "v": 1,
+                "type": "command",
+                "action": "apps.list",
+                "request_id": "1",
+                "payload": {},
+            }
+        )
+        await self.rejected(raw, "UNAUTHORIZED")
+        async with self.open() as ws:
+            await ws.send(encode("pair", code=self.registry.code))
+            await ws.recv()
+            await ws.send(raw)
+            self.assertEqual(json.loads(await ws.recv())["payload"], {"apps": []})
+
     async def test_media_only_after_auth(self):
         from unittest.mock import patch
 

@@ -8,6 +8,7 @@ from ipaddress import ip_address
 from gamepad.controller import Controller
 from gamepad.vigem_backend import ViGEmBackend
 from handlers import keyboard, media
+from handlers.launcher import Launcher
 from handlers.mouse import Mouse
 from handlers.system import System
 from protocol.messages import encode, parse
@@ -22,6 +23,7 @@ class Agent:
         self.registry = registry
         self.clients = {}
         self.mouse = Mouse()
+        self.launcher = Launcher(registry.path.parent)
 
     async def revoke(self, label):
         self.registry.revoke(label)
@@ -106,13 +108,16 @@ class Agent:
                     await ws.close(1008)
                     return
                 kind, value = parse(raw)
-                if kind in ("keyboard", "media", "system"):
+                if kind in ("keyboard", "media", "system", "apps"):
                     request, payload = value
                     if request <= last_request:
                         raise ValueError
                     last_request = request
                     result = None
-                    if kind in ("media", "system"):
+                    if kind == "apps":
+                        result = self.launcher.handle(*payload)
+                        success = result is not None
+                    elif kind in ("media", "system"):
                         handler = media if kind == "media" else system
                         result = await handler.handle(*payload)
                         if digest(token) not in self.registry.devices:

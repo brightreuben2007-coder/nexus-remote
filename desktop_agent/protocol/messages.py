@@ -72,6 +72,17 @@ def parse(raw):
         ):
             raise ValueError
         action = msg["action"]
+        if action in ("apps.list", "apps.open"):
+            if action == "apps.list":
+                if data:
+                    raise ValueError
+            elif (
+                data.keys() != {"id"}
+                or not isinstance(data["id"], str)
+                or not re.fullmatch("[0-9a-f]{16}", data["id"])
+            ):
+                raise ValueError
+            return "apps", (int(request), (action, data))
         if action in ("system.status", "system.prepare", "system.confirm"):
             if action == "system.status":
                 if data:

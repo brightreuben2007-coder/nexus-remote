@@ -83,3 +83,7 @@ System actions share the authenticated command request counter. The following fi
 | system.confirm | choice and confirmation | Empty payload if accepted |
 
 The choices are lock, sleep, restart and shutdown. Each preparation replaces any previous confirmation. Each confirmation attempt consumes the pending value. The client never retries a power command automatically.
+
+## Phase 9 app launcher
+
+Authenticated commands use the existing request counter. **apps.list** requires an empty payload. It returns approved names and opaque IDs. **apps.open** requires only an id consisting of 16 lowercase hexadecimal characters. The companion resolves the ID using the current PC approval list, checks the application still exists and accepts at most one launch per second. Paths and command arguments are never accepted. There is no network action for editing the list.
