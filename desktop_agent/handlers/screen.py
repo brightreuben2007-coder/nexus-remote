@@ -36,6 +36,23 @@ def restrict_sdp(sdp, address):
     return "\r\n".join(lines) + "\r\n"
 
 
+def displays():
+    import mss
+
+    with mss.MSS() as source:
+        # Index zero in MSS is the combined desktop. Never expose that as a monitor.
+        return sorted(
+            source.monitors[1:],
+            key=lambda m: (m["left"] != 0 or m["top"] != 0, m["left"], m["top"]),
+        )[:16]
+
+
+def output_size(width, height, preset):
+    long_side = preset * 16 // 9
+    ratio = min(long_side / max(width, height), preset / min(width, height), 1)
+    return tuple(max(2, int(side * ratio) // 2 * 2) for side in (width, height))
+
+
 class Desktop(VideoStreamTrack):
     def __init__(self):
         super().__init__()
@@ -45,12 +62,15 @@ class Desktop(VideoStreamTrack):
         self.first = None
         self.last = 0
         self.frames = 0
+        self.monitors = []
+        self.settings = (0, 720, 30)
 
     def capture(self):
         if self.readyState != "live":
             raise MediaStreamError
         image = None
-        if self.fallback is None:
+        index, preset, _ = self.settings
+        if index == 0 and self.fallback is None:
             try:
                 if self.camera is None:
                     import dxcam
@@ -74,21 +94,29 @@ class Desktop(VideoStreamTrack):
 
             if self.fallback is None:
                 self.fallback = mss.MSS()
-            monitor = next(
-                (m for m in self.fallback.monitors[1:] if m["left"] == m["top"] == 0),
-                self.fallback.monitors[1],
+            monitor = (
+                self.monitors[index]
+                if self.monitors
+                else next(
+                    (
+                        m
+                        for m in self.fallback.monitors[1:]
+                        if m["left"] == m["top"] == 0
+                    ),
+                    self.fallback.monitors[1],
+                )
             )
             image = np.asarray(self.fallback.grab(monitor))
         frame = VideoFrame.from_ndarray(image, format="bgra")
-        ratio = min(1280 / frame.width, 720 / frame.height)
+        width, height = output_size(frame.width, frame.height, preset)
         return frame.reformat(
-            width=max(2, int(frame.width * ratio) // 2 * 2),
-            height=max(2, int(frame.height * ratio) // 2 * 2),
+            width=width,
+            height=height,
             format="yuv420p",
         )
 
     async def recv(self):
-        await asyncio.sleep(max(0, self.last + 1 / 30 - time.monotonic()))
+        await asyncio.sleep(max(0, self.last + 1 / self.settings[2] - time.monotonic()))
         if self.readyState != "live":
             raise MediaStreamError
         self.last = time.monotonic()
@@ -185,7 +213,7 @@ class Sharing:
                 sdp = restrict_sdp(peer.localDescription.sdp, ws.local_address[0])
                 if "a=candidate:" not in sdp:
                     raise ValueError
-                return {"state": "offer", "sdp": sdp}
+                return {"state": "offer", "sdp": sdp, "controls": True}
             except Exception:  # noqa: BLE001 - stop on any native or SDP failure without logging SDP
                 if self.peer is peer:
                     self.stop()
@@ -221,6 +249,25 @@ class Sharing:
                 return {"state": "failed"}
         if self.peer.signalingState != "stable":
             return {"state": "waiting"}
+        if action == "screen.list_monitors":
+            track = self.track
+            if not track.monitors:
+                try:
+                    monitors = await asyncio.wait_for(asyncio.to_thread(displays), 2)
+                except (RuntimeError, OSError, ValueError, ImportError):
+                    return {"state": "unavailable"}
+                if track is not self.track:
+                    return {"state": "stopped"}
+                track.monitors = monitors
+            return {
+                "state": "live",
+                "monitors": [[m["width"], m["height"]] for m in track.monitors],
+            }
+        if action == "screen.configure":
+            index = data["monitor"]
+            if index and index >= len(self.track.monitors):
+                return {"state": "unavailable"}
+            self.track.settings = (index, data["height"], data["fps"])
         self.deadline = time.monotonic() + 5
         first = self.track.first
         return {

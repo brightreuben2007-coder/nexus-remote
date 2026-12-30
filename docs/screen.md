@@ -1,11 +1,17 @@
-# Phase 12A • View only
+# Phase 12B • Zoom and display controls
 
 1. Pair the phone as usual. On Windows, select the phone under **Paired Devices**. Choose **Allow Screen Sharing** only for a device you trust. Permission starts off, applies to one pairing, and resets on PC app exit.
 2. Close sensitive windows. On the S22 choose **SCREEN**. If you need the pairing label, opening SCREEN while permission is off displays it. Return home and retry after approval.
 3. The Windows topmost banner identifies the viewer. Use **Stop Sharing** on that banner to stop and remove permission. Closing or minimizing the banner has the same effect. On the phone, **Stop**, **Back** or leaving the foreground ends viewing. Stopping from the phone leaves the PC grant in place.
 4. Check that the banner disappears. Verify a new request is refused after revoking PC permission.
 
-The viewer shows the primary display, preserving aspect ratio within 1280 × 720 at up to 30 FPS. Audio, remote touch, monitor selection and quality controls are outside 12A. Protected video can appear black. Lock and UAC desktops may interrupt the image. A system overlay, including the sharing banner, may be visible on the phone.
+The viewer opens on the primary display at up to 720p and 30 FPS. Pinch around the area you want to see, then drag to pan. Double-tap to enlarge an area to 3× or return to fit. Zoom is capped at 8× and stays on the phone. It does not send pointer events or increase stream bitrate.
+
+Tap the floating magnification badge to expand or collapse the toolbar. **Reset zoom** fits the whole image. **Stream settings** lets you choose 540p, 720p or 1080p, limit playback to 15, 24 or 30 FPS and select an attached display. Press **Apply** to change the stream. Switching displays resets zoom. Reopen SCREEN to refresh the display list after plugging in another monitor. Granting screen sharing permits viewing any attached display. The PC stop control ends viewing across all displays.
+
+The signal icon shows the control connection round-trip time. Three bars mean under 60 ms, two bars mean under 150 ms and one means 150 ms or more. Hold the icon to see the number. Video frame rate and bitrate are shown separately. Resolution presets preserve aspect ratio and never upscale the source. Higher presets can increase bandwidth and CPU usage.
+
+Audio and remote touch are not included. Protected video can appear black. Lock and UAC desktops may interrupt the image. A system overlay, including the sharing banner, may be visible on the phone.
 
 ## Privacy and transport
 
@@ -14,6 +20,8 @@ An authenticated WebSocket advertises viewer support only to clients requesting 
 The offer and answer have a 64 KiB message ceiling. All ordinary traffic retains 8 KiB. A single connection owns the stream. screen.live renews a five-second lease. Lost connections, device revocation, screen.stop and the PC stop control release capture. Android enables secure window mode while viewing. NEXUS has no screen recording or image logging feature.
 
 ## Measurements
+
+Only the authenticated stream owner can request screen.list_monitors or screen.configure. The server shares dimensions only and validates the requested display index, frame limit and resolution preset. These messages retain the 8 KiB cap.
 
 On 2026-12-30, with the build tools idle, 150 loopback gamepad samples per condition averaged 1.86 ms with streaming off (95th percentile 2.04 ms) and 2.50 ms on (95th percentile 3.34 ms). The generated 720p stream decoded at 28.6 FPS, 0.47 Mbps and 20.4% combined process CPU including the local receiver. First decode took 78 ms. These numbers describe the generated pattern on one PC, not desktop capture or S22 performance.
 

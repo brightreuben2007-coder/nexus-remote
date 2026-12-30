@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription
 from av import VideoFrame
-from handlers.screen import Desktop, Sharing, restrict_sdp
+from handlers.screen import Desktop, Sharing, output_size, restrict_sdp
 from protocol.messages import parse
 
 
@@ -24,6 +24,49 @@ def command(action, payload):
 
 
 class ScreenTest(unittest.IsolatedAsyncioTestCase):
+    def test_presets_and_validation(self):
+        self.assertEqual(output_size(1920, 1080, 540), (960, 540))
+        self.assertEqual(output_size(1080, 1920, 720), (720, 1280))
+        self.assertEqual(output_size(1280, 720, 1080), (1280, 720))
+        settings = {"height": 720, "fps": 24, "monitor": 0}
+        self.assertEqual(parse(command("screen.configure", settings))[0], "screen")
+        for change in [
+            {"fps": 60},
+            {"height": 4320},
+            {"monitor": -1},
+            {"monitor": True},
+            {"x": 1},
+        ]:
+            with self.assertRaises(ValueError):
+                parse(command("screen.configure", settings | change))
+
+    async def test_settings_require_owner_and_known_display(self):
+        share = Sharing()
+        share.indicate = lambda _: None
+        share.permit("phone", True)
+        share.owner = object()
+        share.peer = SimpleNamespace(signalingState="stable")
+        share.track = Desktop()
+        self.addCleanup(share.track.stop)
+        share.cpu = SimpleNamespace(cpu_percent=lambda: 0)
+        data = {"height": 1080, "fps": 15, "monitor": 1}
+
+        async def configure(owner):
+            return (await share.handle(owner, "phone", "screen.configure", data))[
+                "state"
+            ]
+
+        self.assertEqual(await configure(object()), "stopped")
+        self.assertEqual(await configure(share.owner), "unavailable")
+        monitors = [{"width": 1920, "height": 1080}, {"width": 1280, "height": 720}]
+        with patch("handlers.screen.displays", return_value=monitors):
+            result = await share.handle(
+                share.owner, "phone", "screen.list_monitors", {}
+            )
+        self.assertEqual(result["monitors"], [[1920, 1080], [1280, 720]])
+        self.assertEqual(await configure(share.owner), "live")
+        self.assertEqual(share.track.settings, (1, 1080, 15))
+
     def test_message_limits(self):
         sdp = {"sdp": "v=0" + "x" * 9000}
         self.assertEqual(parse(command("screen.answer", sdp))[0], "screen")

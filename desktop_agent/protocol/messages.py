@@ -76,8 +76,24 @@ def parse(raw):
         ):
             raise ValueError
         action = msg["action"]
-        if action in ("screen.start", "screen.stop", "screen.answer", "screen.live"):
-            if action == "screen.answer":
+        if action in (
+            "screen.start",
+            "screen.stop",
+            "screen.answer",
+            "screen.live",
+            "screen.list_monitors",
+            "screen.configure",
+        ):
+            if action == "screen.configure":
+                if (
+                    data.keys() != {"monitor", "height", "fps"}
+                    or any(type(v) is not int for v in data.values())
+                    or data["height"] not in (540, 720, 1080)
+                    or data["fps"] not in (15, 24, 30)
+                    or not 0 <= data["monitor"] < 16
+                ):
+                    raise ValueError
+            elif action == "screen.answer":
                 if (
                     data.keys() != {"sdp"}
                     or not isinstance(data["sdp"], str)

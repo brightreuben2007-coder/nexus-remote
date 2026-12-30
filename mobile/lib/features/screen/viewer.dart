@@ -7,6 +7,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../../core/theme/panel.dart';
 import '../connection/session.dart';
+import 'zoom_surface.dart';
 
 class ScreenViewer extends StatefulWidget {
   const ScreenViewer(this.session, {super.key});
@@ -25,6 +26,8 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
   bool ended = false, requested = false, ready = false, sampling = false;
   int? first, delay;
   int bytes = 0, frames = 0, last = 0;
+  int monitor = 0, height = 720, limit = 30;
+  bool controls = false, editing = false;
   String message = 'Connecting to display…';
   String metrics = '720p  /  VIEW ONLY';
 
@@ -91,6 +94,7 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
         });
         return;
       }
+      controls = offer?['controls'] == true;
       final peer = await createPeerConnection({
         'iceServers': <dynamic>[],
         'sdpSemantics': 'unified-plan',
@@ -147,6 +151,143 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> settings() async {
+    if (ended || editing) return;
+    editing = true;
+    try {
+      final listing = await link!.command('screen.list_monitors', {});
+      if (!mounted || ended) return;
+      final displays = listing?['monitors'] as List? ?? [];
+      var selected = monitor, resolution = height, rate = limit;
+      final apply = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: surface,
+        builder: (context) => StatefulBuilder(
+          builder: (context, refresh) {
+            Widget choices(
+              String title,
+              List<int> options,
+              int value,
+              String suffix,
+              ValueChanged<int> change,
+            ) => Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(width: 96, child: Text(title, style: label(18))),
+                for (final option in options)
+                  ChoiceChip(
+                    selected: option == value,
+                    selectedColor: accent,
+                    showCheckmark: false,
+                    label: Text(
+                      '$option$suffix',
+                      style: body.copyWith(
+                        color: option == value ? background : ink,
+                      ),
+                    ),
+                    onSelected: (_) => refresh(() => change(option)),
+                  ),
+              ],
+            );
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text('SCREEN   /   VIEW ONLY', style: label(22)),
+                      ),
+                      IconButton(
+                        tooltip: 'Close settings',
+                        onPressed: () => Navigator.pop(context),
+                        icon: Icon(Icons.close, color: ink),
+                      ),
+                    ],
+                  ),
+                  choices(
+                    'QUALITY',
+                    [540, 720, 1080],
+                    resolution,
+                    'p',
+                    (v) => resolution = v,
+                  ),
+                  choices(
+                    'FRAME LIMIT',
+                    [15, 24, 30],
+                    rate,
+                    ' FPS',
+                    (v) => rate = v,
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButton<int>(
+                          isExpanded: true,
+                          value: selected,
+                          dropdownColor: surface,
+                          style: body,
+                          items: [
+                            for (
+                              int i = 0;
+                              i < (displays.isEmpty ? 1 : displays.length);
+                              i++
+                            )
+                              DropdownMenuItem(
+                                value: i,
+                                child: Text(
+                                  displays.isEmpty
+                                      ? 'Primary display'
+                                      : '${i == 0 ? "Primary" : "Display ${i + 1}"}    ${displays[i][0]} × ${displays[i][1]}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (v) =>
+                              refresh(() => selected = v ?? selected),
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Apply'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+      if (apply != true || !mounted || ended) return;
+      final result = await link!.command('screen.configure', {
+        'monitor': selected,
+        'height': resolution,
+        'fps': rate,
+      });
+      if (!mounted || ended) return;
+      if (result?['state'] != 'live') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Display unavailable. Reopen SCREEN.')),
+        );
+        return;
+      }
+      setState(() {
+        monitor = selected;
+        height = resolution;
+        limit = rate;
+        metrics = '${height}p   /   $limit FPS LIMIT';
+      });
+    } finally {
+      editing = false;
+    }
+  }
+
   Future<void> sample() async {
     if (ended || sampling) return;
     sampling = true;
@@ -178,7 +319,7 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
           final mbps = ((b - bytes) * .008 / (now - last)).toStringAsFixed(2);
           setState(
             () => metrics =
-                '$fps FPS   /   $mbps Mbps   /   PC ${status?['cpu']}%   /   FIRST ~${delay ?? '–'} ms',
+                '${height}p  /  $fps FPS  /  $mbps Mbps  /  PC ${status?['cpu']}%  /  FIRST ~${delay ?? '–'} ms',
           );
         }
         frames = n;
@@ -230,10 +371,21 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
               fit: StackFit.expand,
               children: [
                 if (ready && !ended)
-                  RTCVideoView(
-                    renderer,
-                    objectFit:
-                        RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
+                  ListenableBuilder(
+                    listenable: renderer,
+                    builder: (_, child) => ZoomSurface(
+                      key: ValueKey(monitor),
+                      aspect: renderer.videoHeight > 0
+                          ? renderer.videoWidth / renderer.videoHeight
+                          : 16 / 9,
+                      settings: controls ? settings : null,
+                      child: child!,
+                    ),
+                    child: RTCVideoView(
+                      renderer,
+                      objectFit:
+                          RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
+                    ),
                   ),
                 if (message.isNotEmpty)
                   Center(
@@ -258,6 +410,24 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
                   onPressed: () => Navigator.pop(context),
                   icon: Icon(Icons.arrow_back, color: ink),
                 ),
+                if (!ended && widget.session.latency != null)
+                  Tooltip(
+                    message:
+                        'Connection round trip: ${widget.session.latency} ms',
+                    child: Icon(
+                      widget.session.latency! < 60
+                          ? Icons.signal_cellular_alt
+                          : widget.session.latency! < 150
+                          ? Icons.signal_cellular_alt_2_bar
+                          : Icons.signal_cellular_alt_1_bar,
+                      color: widget.session.latency! < 60
+                          ? accent
+                          : widget.session.latency! < 150
+                          ? Colors.amber
+                          : Colors.red,
+                      size: 18,
+                    ),
+                  ),
                 Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
