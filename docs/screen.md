@@ -1,4 +1,4 @@
-# Phase 12B • Zoom and display controls
+# Phase 12C • Screen controls
 
 1. Pair the phone as usual. On Windows, select the phone under **Paired Devices**. Choose **Allow Screen Sharing** only for a device you trust. Permission starts off, applies to one pairing, and resets on PC app exit.
 2. Close sensitive windows. On the S22 choose **SCREEN**. If you need the pairing label, opening SCREEN while permission is off displays it. Return home and retry after approval.
@@ -11,7 +11,21 @@ Tap the floating magnification badge to expand or collapse the toolbar. **Reset 
 
 The signal icon shows the control connection round-trip time. Three bars mean under 60 ms, two bars mean under 150 ms and one means 150 ms or more. Hold the icon to see the number. Video frame rate and bitrate are shown separately. Resolution presets preserve aspect ratio and never upscale the source. Higher presets can increase bandwidth and CPU usage.
 
-Audio and remote touch are not included. Protected video can appear black. Lock and UAC desktops may interrupt the image. A system overlay, including the sharing banner, may be visible on the phone.
+## Control the selected monitor
+
+Every stream opens in **VIEW**. Once the image appears, tap **VIEW** in the bottom bar to switch to **CONTROL**. The current magnification and position stay in place. Tap **CONTROL** again to return to viewing, pan, zoom or change displays.
+
+| In CONTROL | Windows action |
+| --- | --- |
+| Tap | Left click |
+| Double-tap | Double-click |
+| Hold for just over half a second without moving | Right click |
+| Slide one finger before the long press | Drag with the left button held |
+| Slide two fingers vertically | Scroll |
+
+The phone waits 260 ms before dispatching a single tap to distinguish double-taps. Taps starting in the black margins are ignored. Zooming in VIEW before switching to CONTROL can help with small targets. If the display layout changes, stop and reopen SCREEN.
+
+Audio is not included. Protected video can appear black. Lock and UAC desktops may interrupt the image. Elevated windows may reject input. A system overlay, including the sharing banner, may be visible on the phone.
 
 ## Privacy and transport
 
@@ -21,7 +35,7 @@ The offer and answer have a 64 KiB message ceiling. All ordinary traffic retains
 
 ## Measurements
 
-Only the authenticated stream owner can request screen.list_monitors or screen.configure. The server shares dimensions only and validates the requested display index, frame limit and resolution preset. These messages retain the 8 KiB cap.
+Only the authenticated stream owner can request screen.list_monitors, screen.configure or screen.pointer. The server shares dimensions only and validates the requested display index, frame limit and resolution preset. These messages retain the 8 KiB cap. The phone accounts for letterboxing and the current transform before sending normalized coordinates. Windows maps them to physical pixels on the selected display. Leaving control mode, changing display settings and ending the share release a held button. A 300 ms watchdog releases it if drag updates stop.
 
 On 2026-12-30, with the build tools idle, 150 loopback gamepad samples per condition averaged 1.86 ms with streaming off (95th percentile 2.04 ms) and 2.50 ms on (95th percentile 3.34 ms). The generated 720p stream decoded at 28.6 FPS, 0.47 Mbps and 20.4% combined process CPU including the local receiver. First decode took 78 ms. These numbers describe the generated pattern on one PC, not desktop capture or S22 performance.
 

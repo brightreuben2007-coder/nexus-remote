@@ -24,10 +24,10 @@ class Agent:
         self.controller = Controller(backend or ViGEmBackend())
         self.registry = registry
         self.clients = {}
-        self.sharing = Sharing()
+        self.mouse = Mouse()
+        self.sharing = Sharing(self.mouse)
         self.tail = None
         self.accent = None
-        self.mouse = Mouse()
         self.launcher = Launcher(registry.path.parent)
 
     async def revoke(self, label):

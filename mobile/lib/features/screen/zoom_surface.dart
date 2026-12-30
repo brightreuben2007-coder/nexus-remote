@@ -3,18 +3,21 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/panel.dart';
+import 'desktop_gestures.dart';
 
-/// Transforms only the local video texture. No input events leave this widget.
+/// View gestures stay local. Only the opt-in control layer sends pointer events.
 class ZoomSurface extends StatefulWidget {
   const ZoomSurface({
     super.key,
     required this.child,
     required this.aspect,
     this.settings,
+    this.pointer,
   });
   final Widget child;
   final double aspect;
   final VoidCallback? settings;
+  final PointerCommand? pointer;
 
   @override
   State<ZoomSurface> createState() => _ZoomSurfaceState();
@@ -119,52 +122,66 @@ class _ZoomSurfaceState extends State<ZoomSurface>
                 ),
               ),
             ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: Material(
-                elevation: 4,
-                color: surface.withValues(alpha: .95),
-                shape: StadiumBorder(side: BorderSide(color: outline)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (expanded) ...[
-                      IconButton(
-                        tooltip: 'Reset zoom',
-                        onPressed: reset,
-                        icon: Icon(Icons.fit_screen, color: ink),
-                      ),
-                      if (widget.settings != null)
+            if (widget.pointer != null)
+              DesktopGestures(
+                image: Rect.fromCenter(
+                  center: center + visible,
+                  width: fitted.width * zoom,
+                  height: fitted.height * zoom,
+                ),
+                send: widget.pointer!,
+              ),
+            if (widget.pointer == null)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Material(
+                  elevation: 4,
+                  color: surface.withValues(alpha: .95),
+                  shape: StadiumBorder(side: BorderSide(color: outline)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (expanded) ...[
                         IconButton(
-                          tooltip: 'Stream settings',
-                          onPressed: widget.settings,
-                          icon: Icon(Icons.tune, color: ink),
+                          tooltip: 'Reset zoom',
+                          onPressed: reset,
+                          icon: Icon(Icons.fit_screen, color: ink),
                         ),
+                        if (widget.settings != null)
+                          IconButton(
+                            tooltip: 'Stream settings',
+                            onPressed: widget.settings,
+                            icon: Icon(Icons.tune, color: ink),
+                          ),
+                      ],
+                      TextButton(
+                        onPressed: () => setState(() => expanded = !expanded),
+                        style: TextButton.styleFrom(
+                          foregroundColor: accent,
+                          minimumSize: const Size(64, 48),
+                        ),
+                        child: Row(
+                          children: [
+                            Text(
+                              '${zoom.toStringAsFixed(1)}×',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Icon(
+                              expanded
+                                  ? Icons.chevron_right
+                                  : Icons.chevron_left,
+                              size: 19,
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
-                    TextButton(
-                      onPressed: () => setState(() => expanded = !expanded),
-                      style: TextButton.styleFrom(
-                        foregroundColor: accent,
-                        minimumSize: const Size(64, 48),
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            '${zoom.toStringAsFixed(1)}×',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Icon(
-                            expanded ? Icons.chevron_right : Icons.chevron_left,
-                            size: 19,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       );

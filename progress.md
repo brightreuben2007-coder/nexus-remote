@@ -1,10 +1,10 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 12B
-Last completed task: Approved phone zoom, presets, frame limits, monitor picker and link indicator installed on Windows and S22. Profile APK hash verified. See docs/screen.md.
+Phase: 12C
+Last completed task: Approved VIEW / CONTROL switch and mirrored pointer controls installed on Windows and S22. Profile APK hash verified, PC listeners and phone connection observed. See docs/screen.md.
 Dashboard check: 41 Windows tests and Ruff passed. Preview at 1340 x 830 used about 13% of one core animated and under 1% paused. No in-game benchmark. Globe and falling code pause during gamepad use or when minimized. Molecule removed by request. Windows listener verified after restart.
-Next task: Check the live S22 stream, gestures, quality settings and stop controls. One physical display detected. Live metrics and Phase 11 off-network TOUCH verification remain pending. Do not start 12C without approval.
+Next task: Confirm physical tap alignment, release and scaling on the S22, then check streaming performance and off-network Tailscale access. Only one physical display was available during development.
 
 ## Phases
 | Phase | Name | Status |
@@ -22,7 +22,7 @@ Next task: Check the live S22 stream, gestures, quality settings and stop contro
 | 9 | App launcher | Awaiting my test |
 | 10 | Polish and packaging | Awaiting clean-PC and device tests |
 | 11 | Remote access | Awaiting off-network test |
-| 12 | Screen mirroring | 12B installed, awaiting live device tests |
+| 12 | Screen mirroring | 12C installed, awaiting live device tests |
 
 ## Manual tests waiting for me
 - [ ] Verify all controls on S22, simultaneous inputs and release on Wi-Fi loss.
@@ -68,3 +68,4 @@ Next task: Check the live S22 stream, gestures, quality settings and stop contro
 - Android branding. Replaced launcher and splash mark with an orbital N. Zoom blends into the original intro by 420 ms. Duration and skip unchanged. Inspected four Flutter frames, 31 tests passed, verified S22 install and cold launch, observed connection and verified signed release.
 - Phase 11. Tailscale installed with approval. Added verified adapter selection, peer separation, optional authenticated route discovery for existing phones and manual pairing support. No firewall changes. 45 Windows and 32 Flutter tests passed, analysis and Ruff clean. Temporary TLS interop, Tailscale ping and S22 TCP connection to the Tailscale listener passed on Wi-Fi. Remote input across separate networks remains unverified.
 - Phase 12B. Flutter analysis and Ruff clean, 33 Flutter and 52 Windows tests passed. Verified synthetic pinch, drag, double tap, reset, stream settings access, preset validation and simulated second monitor. Both PC listeners active. S22 dozing after installation. Android distribution release remains at Phase 11.
+- Phase 12C. VIEW is the default. Only the active authenticated viewer can enable normalized pointer commands. Cancellation, mode changes, monitor reconfiguration, watchdog, disconnect and stop release drags. 54 Windows and 35 Flutter tests passed, Ruff and Flutter analysis clean. Automated input was mocked. Distribution APK still at Phase 11.

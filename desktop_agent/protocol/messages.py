@@ -83,8 +83,43 @@ def parse(raw):
             "screen.live",
             "screen.list_monitors",
             "screen.configure",
+            "screen.pointer",
         ):
-            if action == "screen.configure":
+            if action == "screen.pointer":
+                op = data.get("op")
+                if op in ("enable", "disable", "cancel", "hold"):
+                    if data.keys() != {"op"}:
+                        raise ValueError
+                else:
+                    expected = {"op", "monitor", "x", "y"}
+                    if op == "scroll":
+                        expected.add("dy")
+                        if (
+                            type(data.get("dy")) is not int
+                            or not 1 <= abs(data["dy"]) <= 16
+                        ):
+                            raise ValueError
+                    if (
+                        op
+                        not in (
+                            "left",
+                            "double",
+                            "right",
+                            "down",
+                            "move",
+                            "up",
+                            "scroll",
+                        )
+                        or data.keys() != expected
+                        or type(data["monitor"]) is not int
+                        or not 0 <= data["monitor"] < 16
+                        or any(
+                            type(data[k]) not in (int, float) or not 0 <= data[k] <= 1
+                            for k in ("x", "y")
+                        )
+                    ):
+                        raise ValueError
+            elif action == "screen.configure":
                 if (
                     data.keys() != {"monitor", "height", "fps"}
                     or any(type(v) is not int for v in data.values())

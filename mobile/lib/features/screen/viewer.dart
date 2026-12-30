@@ -28,8 +28,9 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
   int bytes = 0, frames = 0, last = 0;
   int monitor = 0, height = 720, limit = 30;
   bool controls = false, editing = false;
+  bool canPoint = false, controlling = false, switching = false;
   String message = 'Connecting to display…';
-  String metrics = '720p  /  VIEW ONLY';
+  String metrics = '720p';
 
   @override
   void initState() {
@@ -95,6 +96,7 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
         return;
       }
       controls = offer?['controls'] == true;
+      canPoint = offer?['pointer'] == true;
       final peer = await createPeerConnection({
         'iceServers': <dynamic>[],
         'sdpSemantics': 'unified-plan',
@@ -151,7 +153,51 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> toggleControl() async {
+    if (ended || editing || switching || first == null) return;
+    final enable = !controlling;
+    setState(() {
+      switching = true;
+      controlling = false;
+    });
+    final response = await link!.command('screen.pointer', {
+      'op': enable ? 'enable' : 'disable',
+    });
+    if (!mounted || ended) return;
+    setState(() {
+      switching = false;
+      controlling = enable && response?['state'] == 'control';
+    });
+    if (enable && !controlling) blocked();
+  }
+
+  void blocked() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Control unavailable. Check the desktop and reopen SCREEN.',
+        ),
+      ),
+    );
+  }
+
+  void pointer(String op, Offset? point, int wheel) async {
+    if (!controlling || ended) return;
+    final result = await link!.command('screen.pointer', {
+      'op': op,
+      if (point != null) ...{'monitor': monitor, 'x': point.dx, 'y': point.dy},
+      if (wheel != 0) 'dy': wheel,
+    });
+    if (!mounted || ended || !controlling) return;
+    if (result == null || !{'control', 'ignored'}.contains(result['state'])) {
+      setState(() => controlling = false);
+      unawaited(link!.command('screen.pointer', {'op': 'disable'}));
+      blocked();
+    }
+  }
+
   Future<void> settings() async {
+    if (switching || controlling) return;
     if (ended || editing) return;
     editing = true;
     try {
@@ -200,7 +246,7 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
                   Row(
                     children: [
                       Expanded(
-                        child: Text('SCREEN   /   VIEW ONLY', style: label(22)),
+                        child: Text('SCREEN   /   VIEW', style: label(22)),
                       ),
                       IconButton(
                         tooltip: 'Close settings',
@@ -379,6 +425,7 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
                           ? renderer.videoWidth / renderer.videoHeight
                           : 16 / 9,
                       settings: controls ? settings : null,
+                      pointer: controlling ? pointer : null,
                       child: child!,
                     ),
                     child: RTCVideoView(
@@ -410,6 +457,25 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
                   onPressed: () => Navigator.pop(context),
                   icon: Icon(Icons.arrow_back, color: ink),
                 ),
+                if (canPoint && !ended && first != null)
+                  TextButton.icon(
+                    onPressed: switching ? null : toggleControl,
+                    style: TextButton.styleFrom(
+                      foregroundColor: controlling ? background : ink,
+                      backgroundColor: controlling ? accent : well,
+                    ),
+                    icon: Icon(
+                      controlling ? Icons.touch_app : Icons.visibility_outlined,
+                      size: 18,
+                    ),
+                    label: Text(
+                      switching
+                          ? '…'
+                          : controlling
+                          ? 'CONTROL'
+                          : 'VIEW',
+                    ),
+                  ),
                 if (!ended && widget.session.latency != null)
                   Tooltip(
                     message:

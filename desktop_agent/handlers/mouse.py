@@ -1,4 +1,4 @@
-"""Relative mouse events for the current interactive Windows desktop."""
+"""Relative and physical mouse events for the current Windows desktop."""
 
 import asyncio
 import ctypes as c
@@ -30,10 +30,43 @@ def inject(flags, dx=0, dy=0, data=0):
         raise OSError("Windows declined pointer input")
 
 
+def position(x, y):
+    if not c.windll.user32.SetPhysicalCursorPos(x, y):
+        raise OSError("Windows declined cursor positioning")
+
+
 class Mouse:
-    def __init__(self, send=inject):
+    def __init__(self, send=inject, place=position):
         self.send = send
+        self.place = place
         self.owner = self.timer = None
+
+    def screen(self, sender, monitor, event):
+        op = event["op"]
+        if self.owner is not None and self.owner is not sender:
+            return False
+        if op == "hold":
+            if self.owner is not sender:
+                return False
+            self.apply(sender, event)
+            return True
+        if op in ("move", "up") and self.owner is not sender:
+            return False
+        x = monitor["left"] + round(event["x"] * (monitor["width"] - 1))
+        y = monitor["top"] + round(event["y"] * (monitor["height"] - 1))
+        try:
+            self.place(x, y)
+            if op == "move":
+                self.apply(sender, {"op": "hold"})
+            elif op == "double":
+                for _ in range(2):
+                    self.apply(sender, {"op": "left"})
+            else:
+                self.apply(sender, event)
+        except OSError:
+            self.release(sender)
+            raise
+        return True
 
     def release(self, sender):
         if self.owner is not sender:

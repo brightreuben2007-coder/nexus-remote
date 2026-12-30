@@ -43,7 +43,12 @@ async def watch_network(window, agent, tls, pin, probe):
 
 
 async def main():
-    ctypes.windll.user32.SetProcessDPIAware()
+    # Use physical coordinates across displays with different scale factors.
+    user32 = ctypes.windll.user32
+    if not hasattr(
+        user32, "SetProcessDpiAwarenessContext"
+    ) or not user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+        user32.SetProcessDPIAware()
     activation = None
     if getattr(sys, "frozen", False):
         from ctypes import wintypes

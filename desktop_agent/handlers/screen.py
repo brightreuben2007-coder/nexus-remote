@@ -1,4 +1,4 @@
-"""One consented, video-only peer. No frame storage or external ICE services."""
+"""One consented video peer with optional pointer input over authenticated WSS."""
 
 import asyncio
 import time
@@ -150,7 +150,9 @@ class Desktop(VideoStreamTrack):
 
 
 class Sharing:
-    def __init__(self):
+    def __init__(self, mouse=None):
+        self.mouse = mouse
+        self.control = False
         self.allowed = set()
         self.owner = None
         self.label = None
@@ -171,6 +173,7 @@ class Sharing:
     def stop(self):
         if self.peer is None:
             return
+        self.stop_control()
         peer = self.peer
         self.owner = self.label = self.peer = None
         self.track.stop()
@@ -180,6 +183,58 @@ class Sharing:
         task.add_done_callback(self.closing.discard)
         if self.indicate:
             self.indicate(None)
+
+    def stop_control(self):
+        self.control = False
+        if self.mouse and self.track is not None:
+            self.mouse.release(self.track)
+
+    async def pointer(self, data):
+        track = self.track
+        op = data["op"]
+        if op == "disable":
+            self.stop_control()
+            return {"state": "view"}
+        if (
+            not self.mouse
+            or self.peer.connectionState != "connected"
+            or time.monotonic() > self.deadline
+            or track.readyState != "live"
+            or not track.frames
+        ):
+            self.stop_control()
+            return {"state": "blocked"}
+        if op == "enable":
+            self.stop_control()
+            try:
+                current = await asyncio.wait_for(asyncio.to_thread(displays), 2)
+            except (RuntimeError, OSError, ValueError, ImportError):
+                return {"state": "blocked"}
+            if (
+                track is not self.track
+                or not current
+                or (track.monitors and current != track.monitors)
+            ):
+                return {"state": "blocked"}
+            track.monitors = current
+            self.control = True
+            return {"state": "control"}
+        if not self.control:
+            return {"state": "view"}
+        index = track.settings[0]
+        if op == "cancel":
+            self.mouse.release(track)
+        elif data.get("monitor", index) != index:
+            self.stop_control()
+            return {"state": "blocked"}
+        else:
+            try:
+                if not self.mouse.screen(track, track.monitors[index], data):
+                    return {"state": "ignored"}
+            except OSError:
+                self.stop_control()
+                return {"state": "blocked"}
+        return {"state": "control"}
 
     def check(self):
         if self.peer and (
@@ -213,7 +268,12 @@ class Sharing:
                 sdp = restrict_sdp(peer.localDescription.sdp, ws.local_address[0])
                 if "a=candidate:" not in sdp:
                     raise ValueError
-                return {"state": "offer", "sdp": sdp, "controls": True}
+                return {
+                    "state": "offer",
+                    "sdp": sdp,
+                    "controls": True,
+                    "pointer": self.mouse is not None,
+                }
             except Exception:  # noqa: BLE001 - stop on any native or SDP failure without logging SDP
                 if self.peer is peer:
                     self.stop()
@@ -249,6 +309,8 @@ class Sharing:
                 return {"state": "failed"}
         if self.peer.signalingState != "stable":
             return {"state": "waiting"}
+        if action == "screen.pointer":
+            return await self.pointer(data)
         if action == "screen.list_monitors":
             track = self.track
             if not track.monitors:
@@ -264,6 +326,7 @@ class Sharing:
                 "monitors": [[m["width"], m["height"]] for m in track.monitors],
             }
         if action == "screen.configure":
+            self.stop_control()
             index = data["monitor"]
             if index and index >= len(self.track.monitors):
                 return {"state": "unavailable"}
