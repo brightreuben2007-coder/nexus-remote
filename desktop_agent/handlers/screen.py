@@ -14,6 +14,7 @@ from aiortc import (
 )
 from aiortc.mediastreams import MediaStreamError
 from av import VideoFrame
+from av.video.reformatter import Interpolation, VideoReformatter
 
 
 def restrict_sdp(sdp, address):
@@ -57,6 +58,7 @@ class Desktop(VideoStreamTrack):
     def __init__(self):
         super().__init__()
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="desktop")
+        self.scaler = VideoReformatter()
         self.camera = None
         self.fallback = None
         self.first = None
@@ -78,7 +80,7 @@ class Desktop(VideoStreamTrack):
                     self.camera = dxcam.create(
                         output_color="BGRA", processor_backend="numpy"
                     )
-                image = self.camera.grab(new_frame_only=False)
+                image = self.camera.grab(copy=False, new_frame_only=False)
             except (
                 ImportError,
                 RuntimeError,
@@ -107,9 +109,13 @@ class Desktop(VideoStreamTrack):
                 )
             )
             image = np.asarray(self.fallback.grab(monitor))
-        frame = VideoFrame.from_ndarray(image, format="bgra")
+        # Borrow pixels only on this single worker. Reformat produces an
+        # independent YUV frame before the next grab can reuse the buffer.
+        frame = VideoFrame.from_numpy_buffer(image, format="bgra")
         width, height = output_size(frame.width, frame.height, preset)
-        return frame.reformat(
+        return self.scaler.reformat(
+            frame,
+            interpolation=Interpolation.FAST_BILINEAR,
             width=width,
             height=height,
             format="yuv420p",

@@ -24,6 +24,22 @@ def command(action, payload):
 
 
 class ScreenTest(unittest.IsolatedAsyncioTestCase):
+    def test_capture_detaches_from_reused_pixels(self):
+        import numpy as np
+
+        pixels = np.zeros((1080, 1920, 4), dtype=np.uint8)
+        track = Desktop()
+        self.addCleanup(track.stop)
+        track.camera = SimpleNamespace(grab=lambda **kw: pixels, release=lambda: None)
+        first = track.capture()
+        pixels.fill(255)
+        track.settings = (0, 540, 30)
+        second = track.capture()
+        self.assertEqual((first.width, first.height), (1280, 720))
+        self.assertEqual((second.width, second.height), (960, 540))
+        self.assertLess(first.to_ndarray()[0, 0], 32)
+        self.assertGreater(second.to_ndarray()[0, 0], 220)
+
     def test_presets_and_validation(self):
         self.assertEqual(output_size(1920, 1080, 540), (960, 540))
         self.assertEqual(output_size(1080, 1920, 720), (720, 1280))

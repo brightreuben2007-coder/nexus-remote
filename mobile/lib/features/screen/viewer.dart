@@ -25,6 +25,7 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
   Timer? pulse, timeout;
   bool ended = false, requested = false, ready = false, sampling = false;
   int? first, delay;
+  num? bufferedSeconds, emittedFrames;
   int bytes = 0, frames = 0, last = 0;
   int monitor = 0, height = 720, limit = 30;
   bool controls = false, editing = false;
@@ -69,6 +70,9 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
         () => finish('No video. Check the PC and network.'),
       );
       await privacy.invokeMethod<void>('protect', true);
+      if (ended) return;
+      // Set before the renderer initializes the shared Android WebRTC engine.
+      await WebRTC.initialize(options: {'zeroPlayoutDelay': true});
       if (ended) return;
       await renderer.initialize();
       if (ended) {
@@ -360,12 +364,32 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
         }
         final b = (v['bytesReceived'] as num).toInt();
         final n = (v['framesDecoded'] as num).toInt();
+        final total = v['jitterBufferDelay'];
+        final count = v['jitterBufferEmittedCount'];
+        int? bufferMs;
+        if (total is num && count is num) {
+          final previousTotal = bufferedSeconds;
+          final previousCount = emittedFrames;
+          if (previousTotal != null &&
+              previousCount != null &&
+              count > previousCount &&
+              total >= previousTotal) {
+            bufferMs =
+                ((total - previousTotal) * 1000 / (count - previousCount))
+                    .round();
+          }
+          bufferedSeconds = total;
+          emittedFrames = count;
+        }
         if (last > 0 && now > last) {
+          final timing = bufferMs == null
+              ? 'FIRST ~${delay ?? "--"} ms'
+              : 'BUFFER $bufferMs ms';
           final fps = ((n - frames) * 1000 / (now - last)).round();
           final mbps = ((b - bytes) * .008 / (now - last)).toStringAsFixed(2);
           setState(
             () => metrics =
-                '${height}p  /  $fps FPS  /  $mbps Mbps  /  PC ${status?['cpu']}%  /  FIRST ~${delay ?? '–'} ms',
+                '${height}p  /  $fps FPS  /  $mbps Mbps  /  PC ${status?['cpu']}%  /  $timing',
           );
         }
         frames = n;

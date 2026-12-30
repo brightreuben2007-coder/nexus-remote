@@ -42,3 +42,9 @@ On 2026-12-30, with the build tools idle, 150 loopback gamepad samples per condi
 The phone displays decoded FPS and received video payload Mbps from WebRTC stats, plus PC companion process CPU as a percentage of total logical CPU capacity. FIRST is an estimate in milliseconds from the first capture request to the first renderer callback using the midpoint of a heartbeat round trip. It includes capture startup and assumes symmetric network delay. It is not continuous glass-to-glass latency.
 
 For the synthetic test run `python -m tests.measure_screen` from desktop_agent with the project environment active. It uses a temporary identity, mock controller, generated moving pattern, local encoder and decoder. Pad timing covers sending a snapshot followed by an authenticated ping until pong. It excludes phone networking and physical controller latency. Never send a screenshot of the shared display to report metrics. Use only the numbers.
+
+## Scroll response
+
+Android requests zero playout delay at WebRTC initialization. This prioritizes prompt updates over smoothing packet arrival variation. BUFFER is the interval average in milliseconds spent in the receiver jitter buffer, derived from changes in jitterBufferDelay and jitterBufferEmittedCount. It excludes capture, encoding, network transit, decode and display. FIRST remains the fallback if those counters are unavailable.
+
+Windows borrows BGRA pixels on the capture worker and reuses its scaler. Conversion to an independent YUV frame completes before the next grab. The 720p / 30 FPS default is unchanged. On a congested link try 540p at 30 FPS before reducing the frame limit.
