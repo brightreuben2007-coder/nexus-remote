@@ -506,13 +506,13 @@ class PairingWindow:
             label = self.listbox.get(selected[0])
             sharing = self.agent.sharing
             if list(self.registry.devices.values()).count(label) == 1:
-                sharing.permit(label, label not in sharing.allowed)
+                self.agent.permit_screen(label, label not in sharing.allowed)
             self.update_permission()
 
     def stop_sharing(self):
         sharing = self.agent.sharing
         if sharing.label:
-            sharing.permit(sharing.label, False)
+            self.agent.permit_screen(sharing.label, False)
             self.update_permission()
 
     def indicate(self, label):

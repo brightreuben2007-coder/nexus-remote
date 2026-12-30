@@ -59,7 +59,7 @@ class Connection(unittest.IsolatedAsyncioTestCase):
                 await ws.recv()
             self.assertEqual(ws.close_reason, reason)
 
-    async def test_viewer_requires_authentication_and_local_permission(self):
+    async def test_viewer_requires_pairing_and_respects_saved_block(self):
         start = json.dumps(
             {
                 "v": 1,
@@ -74,11 +74,16 @@ class Connection(unittest.IsolatedAsyncioTestCase):
             await ws.send(encode("pair", code=self.registry.code))
             ready = json.loads(await ws.recv())["payload"]
             self.assertTrue(ready["viewer"])
+            label = ready["device"]
+            self.assertIn(label, self.agent.sharing.allowed)
+            self.assertIn(label, Agent(Registry(self.folder)).sharing.allowed)
+            self.agent.permit_screen(label, False)
+            self.assertNotIn(label, Agent(Registry(self.folder)).sharing.allowed)
             self.agent.sharing.indicate = Mock()
             await ws.send(start)
             self.assertEqual(json.loads(await ws.recv())["payload"]["state"], "denied")
             self.agent.sharing.indicate.assert_not_called()
-            self.agent.sharing.permit(ready["device"], True)
+            self.agent.permit_screen(label, True)
             await self.agent.revoke(ready["device"])
             self.assertFalse(self.agent.sharing.allowed)
 

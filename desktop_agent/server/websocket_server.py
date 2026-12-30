@@ -26,9 +26,29 @@ class Agent:
         self.clients = {}
         self.mouse = Mouse()
         self.sharing = Sharing(self.mouse)
+        self.blocks = registry.path.with_name("screen-blocks.json")
+        blocked = (
+            set(json.loads(self.blocks.read_text())) if self.blocks.exists() else set()
+        )
+        for key, label in registry.devices.items():
+            if key not in blocked and list(registry.devices.values()).count(label) == 1:
+                self.sharing.permit(label, True)
         self.tail = None
         self.accent = None
         self.launcher = Launcher(registry.path.parent)
+
+    def permit_screen(self, label, allowed):
+        if list(self.registry.devices.values()).count(label) != 1:
+            return
+        self.sharing.permit(label, allowed)
+        blocked = [
+            key
+            for key, name in self.registry.devices.items()
+            if name not in self.sharing.allowed
+        ]
+        pending = self.blocks.with_suffix(".tmp")
+        pending.write_text(json.dumps(blocked))
+        pending.replace(self.blocks)
 
     async def revoke(self, label):
         self.registry.revoke(label)
@@ -99,6 +119,7 @@ class Agent:
             reply = {"pc": socket.gethostname()}
             if kind == "pair":
                 token, label = self.registry.pair(value)
+                self.sharing.permit(label, True)
                 reply["token"] = token
             elif kind == "auth":
                 token = value

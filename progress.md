@@ -4,7 +4,7 @@
 Phase: 12C
 Last completed task: Approved VIEW / CONTROL switch and mirrored pointer controls installed on Windows and S22. Profile APK hash verified, PC listeners and phone connection observed. See docs/screen.md.
 Dashboard check: 41 Windows tests and Ruff passed. Preview at 1340 x 830 used about 13% of one core animated and under 1% paused. No in-game benchmark. Globe and falling code pause during gamepad use or when minimized. Molecule removed by request. Windows listener verified after restart.
-Next task: Confirm physical tap alignment, release and scaling on the S22, then check streaming performance and off-network Tailscale access. Only one physical display was available during development.
+Next task: Check native controller recognition in games, automatic SCREEN access, zoomed taps, scaling, streaming performance and off-network Tailscale access. Only one physical display was available during development.
 
 ## Phases
 | Phase | Name | Status |
@@ -70,3 +70,5 @@ Next task: Confirm physical tap alignment, release and scaling on the S22, then 
 - Phase 12B. Flutter analysis and Ruff clean, 33 Flutter and 52 Windows tests passed. Verified synthetic pinch, drag, double tap, reset, stream settings access, preset validation and simulated second monitor. Both PC listeners active. S22 dozing after installation. Android distribution release remains at Phase 11.
 - Phase 12C. VIEW is the default. Only the active authenticated viewer can enable normalized pointer commands. Cancellation, mode changes, monitor reconfiguration, watchdog, disconnect and stop release drags. 54 Windows and 35 Flutter tests passed, Ruff and Flutter analysis clean. Automated input was mocked. Distribution APK still at Phase 11.
 - Phase 12C live check. User confirmed accurate taps and drag release on the S22 in CONTROL. Zoomed input, other display scales, multiple monitors and separate-network Tailscale testing remain unverified.
+
+- Controller picker and automatic SCREEN grants installed on Windows and S22. 55 Windows and 37 Flutter tests passed. Both installed hashes verified. VIIPER accepted DS4, DualSense and Switch 2 Pro reports with USB attachment disabled. Xbox One native initialization failed, so that layout uses Xbox 360 output. Native rumble and actual in-game recognition unverified. Existing and future pairings get SCREEN access until explicitly blocked. Desktop Stop blocks persist across restarts. Distribution APK still at Phase 11.

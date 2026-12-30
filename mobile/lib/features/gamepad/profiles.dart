@@ -24,10 +24,59 @@ class Placement {
   }
 }
 
+enum PadModel {
+  xbox360('Xbox 360', '360'),
+  xbone('Xbox One', 'ONE'),
+  dualshock4('DualShock 4', 'DS4'),
+  dualsense('DualSense', 'PS5'),
+  ns2pro('Switch 2 Pro', 'PRO');
+
+  const PadModel(this.title, this.short);
+  final String title, short;
+  bool get sony => this == dualshock4 || this == dualsense;
+  bool get native => sony || this == ns2pro;
+
+  String legend(String key) {
+    if (sony) {
+      final text = {
+        'lt': 'L2',
+        'rt': 'R2',
+        'lb': 'L1',
+        'rb': 'R1',
+        'back': this == dualsense ? 'CREATE' : 'SHARE',
+        'start': 'OPTIONS',
+      }[key];
+      if (text != null) return text;
+    }
+    if (this == ns2pro) {
+      final text = const {
+        'lt': 'ZL',
+        'rt': 'ZR',
+        'lb': 'L',
+        'rb': 'R',
+        'a': 'B',
+        'b': 'A',
+        'x': 'Y',
+        'y': 'X',
+        'start': '+',
+        'back': '-',
+      }[key];
+      if (text != null) return text;
+    }
+    if (this == xbone && key == 'start') return 'MENU';
+    if (this == xbone && key == 'back') return 'VIEW';
+    return const {'ls': 'L3', 'rs': 'R3'}[key] ?? key.toUpperCase();
+  }
+}
+
 class PadProfile {
+  PadModel model = PadModel.xbox360;
+  bool compatibility = true;
   double sensitivity = 1, deadZone = .13, rumble = .7;
   final placements = <String, Placement>{};
   Map<String, dynamic> encode() => {
+    'model': model.name,
+    'compatibility': compatibility,
     'sensitivity': sensitivity,
     'dead': deadZone,
     'rumble': rumble,
@@ -36,6 +85,8 @@ class PadProfile {
   PadProfile();
   factory PadProfile.decode(Map<String, dynamic> raw) {
     final p = PadProfile();
+    p.model = PadModel.values.byName(raw['model'] as String? ?? 'xbox360');
+    p.compatibility = !p.model.native || raw['compatibility'] != false;
     p.sensitivity = (raw['sensitivity'] as num).clamp(.5, 2).toDouble();
     p.deadZone = (raw['dead'] as num).clamp(0, .4).toDouble();
     p.rumble = (raw['rumble'] as num).clamp(0, 1).toDouble();

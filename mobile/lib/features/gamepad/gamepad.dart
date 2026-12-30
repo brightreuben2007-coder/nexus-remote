@@ -12,6 +12,7 @@ import 'controls.dart';
 import 'paint.dart';
 import 'profiles.dart';
 import 'editor.dart';
+import 'picker.dart';
 
 class Gamepad extends StatefulWidget {
   const Gamepad(this.session, {super.key, this.nowMicros});
@@ -51,6 +52,7 @@ class _GamepadState extends State<Gamepad>
       if (mounted) setState(() => storageError = 'Profile storage unavailable');
     } finally {
       loadingProfiles = false;
+      if (mounted && !paused) send();
     }
   }
 
@@ -120,7 +122,20 @@ class _GamepadState extends State<Gamepad>
     ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     display.invokeMethod<void>('awake', true);
+  }
+
+  Future<void> choosePad() async {
+    if (loadingProfiles || paused || overlay || !online) return;
+    release();
+    final result = await showDialog<PadProfile>(
+      context: context,
+      builder: (_) => PadPicker(profiles.current.copy(), widget.session),
+    );
+    if (!mounted || result == null) return;
+    profiles.slots[profiles.active] = result;
+    setState(() => controls.profile = result);
     send();
+    await persist();
   }
 
   void refreshTheme() => setState(() {});
@@ -392,6 +407,17 @@ class _GamepadState extends State<Gamepad>
                                           80)
                                   .clamp(0.0, 1.0),
                       },
+                    ),
+                  ),
+                ),
+                Positioned.fromRect(
+                  rect: layout.status,
+                  child: Semantics(
+                    button: true,
+                    label: 'Choose controller',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: choosePad,
                     ),
                   ),
                 ),

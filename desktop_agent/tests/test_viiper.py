@@ -23,6 +23,24 @@ class BackendTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 configured_backend(root)
 
+    def test_model_change_resets_and_reconnects(self):
+        backend = ViiperBackend("build")
+        backend.connect = Mock()
+        backend.disconnect = Mock()
+        backend._submit = Mock()
+        controller = Controller(backend)
+        self.addCleanup(controller.close)
+        neutral = dict.fromkeys(STATE, 0)
+        neutral["buttons"] = []
+        for model in ("dualshock4", "dualsense", "ns2pro"):
+            controller.apply("phone", {**neutral, "model": model})
+            self.assertEqual(backend.model, model)
+            self.assertIsNone(controller.owner)
+            backend._submit.assert_called_with(NEUTRAL)
+        controller.apply("phone", neutral)
+        self.assertEqual(backend.model, "xbox360")
+        self.assertEqual(backend.disconnect.call_count, 3)
+
     def test_mapping(self):
         self.assertEqual(report(STATE), [0x1200, 102, 255, -16384, 32767, 0, -32767])
         self.assertEqual(report({**STATE, "buttons": list(BUTTONS)})[0], 0xF7FF)

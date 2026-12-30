@@ -29,7 +29,9 @@ def snapshot(msg):
     seq, state = msg["seq"], msg["payload"]
     if type(seq) is not int or not 0 <= seq < 2**63:
         raise ValueError
-    if state.keys() != {"lx", "ly", "rx", "ry", "lt", "rt", "buttons"}:
+    if "model" in state and state["model"] not in ("dualshock4", "dualsense", "ns2pro"):
+        raise ValueError
+    if state.keys() - {"model"} != {"lx", "ly", "rx", "ry", "lt", "rt", "buttons"}:
         raise ValueError
     for axis in ("lx", "ly", "rx", "ry", "lt", "rt"):
         low = 0 if axis in ("lt", "rt") else -1

@@ -87,3 +87,7 @@ The choices are lock, sleep, restart and shutdown. Each preparation replaces any
 ## Phase 9 app launcher
 
 Authenticated commands use the existing request counter. **apps.list** requires an empty payload. It returns approved names and opaque IDs. **apps.open** requires only an id consisting of 16 lowercase hexadecimal characters. The companion resolves the ID using the current PC approval list, checks the application still exists and accepts at most one launch per second. Paths and command arguments are never accepted. There is no network action for editing the list.
+
+## Controller model
+
+The authenticated gamepad payload may include model equal to dualshock4, dualsense or ns2pro. Omission selects Xbox 360. Each snapshot carries the selection so a reconnect restores it. Only VIIPER switches native output. Pairing now grants SCREEN access by default. The Windows agent persists individual blocks by pairing token digest.

@@ -1,6 +1,12 @@
 # Phase 2 · Play over Wi-Fi
 
-Open NEXUS Remote on Windows and the phone. After the phone displays the PC name and latency, tap **PAD**. Open the controller before launching a game so games that enumerate devices at startup can see it. The virtual Xbox 360 device stays available at neutral until the PC app closes.
+Open NEXUS Remote on Windows and the phone. After the phone displays the PC name and latency, tap **PAD**. Open the controller before launching a game so games that enumerate devices at startup can see it. The virtual controller stays available at neutral until the PC app closes or the model changes.
+
+## Controller picker
+
+Tap the controller name in the top status strip. Preview Xbox 360, Xbox One, DualShock 4, DualSense or Switch 2 Pro and tap Apply. The choice is saved with the current profile. Custom button placements override model defaults.
+
+Windows Compatibility is initially on. Games see an Xbox 360 pad and the face buttons follow physical position, so an Xbox A prompt means the bottom button (Cross or Nintendo B). Both Xbox layouts use this output. With VIIPER, turn compatibility off to request a native PlayStation or Switch 2 Pro device. Change models before starting the game. Native output does not forward rumble, motion sensors, touchpad or adaptive trigger effects. The ViGEm fallback always uses Xbox 360.
 
 ## Using the controls
 

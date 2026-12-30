@@ -78,6 +78,8 @@ class Registry:
         self.code = None
         token = secrets.token_urlsafe(32)
         label = "Android " + secrets.token_hex(4).upper()
+        while label in self.devices.values():
+            label = "Android " + secrets.token_hex(4).upper()
         self.save({**self.devices, digest(token): label})
         return token, label
 

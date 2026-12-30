@@ -128,7 +128,31 @@ class PadPainter extends CustomPainter {
       }
       return;
     }
-    final title = const {'ls': 'L3', 'rs': 'R3'}[k] ?? k.toUpperCase();
+    if (layout.model.sony && const {'a', 'b', 'x', 'y'}.contains(k)) {
+      final radius = r.width * .225;
+      final edge = line(ink, 2.25 * s);
+      final c = r.center;
+      if (k == 'b') {
+        canvas.drawCircle(c, radius, edge);
+      } else if (k == 'x') {
+        canvas.drawRect(Rect.fromCircle(center: c, radius: radius * .88), edge);
+      } else if (k == 'a') {
+        final d = radius * .78;
+        canvas.drawLine(c + Offset(-d, -d), c + Offset(d, d), edge);
+        canvas.drawLine(c + Offset(-d, d), c + Offset(d, -d), edge);
+      } else {
+        canvas.drawPath(
+          Path()
+            ..moveTo(c.dx, c.dy - radius)
+            ..lineTo(c.dx + radius, c.dy + radius * .8)
+            ..lineTo(c.dx - radius, c.dy + radius * .8)
+            ..close(),
+          edge,
+        );
+      }
+      return;
+    }
+    final title = layout.model.legend(k);
     final font = small
         ? 16.0
         : zone.round
@@ -261,16 +285,24 @@ class PadPainter extends CustomPainter {
       fill(session.phase == Phase.connected ? accent : lampOff),
     );
     final divider = r.left + w * .66;
+    final arrow = Offset(divider - 11, center.dy);
+    canvas.drawPath(
+      Path()
+        ..moveTo(arrow.dx - 4, arrow.dy - 2)
+        ..relativeLineTo(4, 4)
+        ..relativeLineTo(4, -4),
+      line(accent, 2),
+    );
     canvas.drawLine(
       Offset(divider, center.dy - 9),
       Offset(divider, center.dy + 9),
       line(outline),
     );
     text(
-      session.pc.toUpperCase(),
-      Offset((r.left + divider) / 2 + 9, center.dy),
+      '${layout.model.short}  /  ${session.pc.toUpperCase()}',
+      Offset((r.left + divider) / 2 + 3, center.dy),
       15 * s.clamp(.84, 1.3),
-      width: w * .66 - 34,
+      width: math.max(1, w * .66 - 52),
     );
     text(
       session.latency == null ? '--' : '${session.latency} ms',

@@ -24,6 +24,18 @@ class Controller:
             if self.owner is not None and self.owner is not sender:
                 return
             try:
+                model = state.get("model", "xbox360")
+                if "model" in state:
+                    state = state.copy()
+                    del state["model"]
+                if getattr(self.backend, "model", "xbox360") != model and isinstance(
+                    getattr(self.backend, "model", None), str
+                ):
+                    if self.connected:
+                        self.backend.disconnect()
+                        self.connected = False
+                    self.backend.model = model
+                    self.motors = (0, 0)
                 if not self.connected:
                     self.backend.connect(self._rumble)
                     self.connected = True

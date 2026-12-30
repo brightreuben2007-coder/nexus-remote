@@ -66,6 +66,7 @@ class ViiperBackend:
     def __init__(self, root, *, attach=True):
         self.root = Path(root).resolve()
         self.attach = attach
+        self.model = "xbox360"
         self.server = self.client = self.worker = self.reader = None
         self.pending = None
         self.condition = threading.Condition()
@@ -139,6 +140,7 @@ class ViiperBackend:
                 str(Path(__file__).with_name("viiper_bridge.cjs")),
                 str(self.root),
                 str(api),
+                self.model,
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,

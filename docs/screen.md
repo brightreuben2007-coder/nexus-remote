@@ -1,7 +1,7 @@
 # Phase 12C • Screen controls
 
-1. Pair the phone as usual. On Windows, select the phone under **Paired Devices**. Choose **Allow Screen Sharing** only for a device you trust. Permission starts off, applies to one pairing, and resets on PC app exit.
-2. Close sensitive windows. On the S22 choose **SCREEN**. If you need the pairing label, opening SCREEN while permission is off displays it. Return home and retry after approval.
+1. Pair the phone as usual. Existing and future pairings can open SCREEN and enable CONTROL. Only pair trusted devices. To block one, select it under **Paired Devices** and choose **Disable Screen Sharing**. Blocks survive restarts until explicitly allowed or paired anew.
+2. Close sensitive windows. On the S22 choose **SCREEN**. If blocked, opening SCREEN displays the pairing label. Select that device on Windows, choose **Allow Screen Sharing**, then reopen SCREEN.
 3. The Windows topmost banner identifies the viewer. Use **Stop Sharing** on that banner to stop and remove permission. Closing or minimizing the banner has the same effect. On the phone, **Stop**, **Back** or leaving the foreground ends viewing. Stopping from the phone leaves the PC grant in place.
 4. Check that the banner disappears. Verify a new request is refused after revoking PC permission.
 

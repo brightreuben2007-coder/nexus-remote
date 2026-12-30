@@ -22,7 +22,9 @@ class Layout {
   late final Rect status;
   final opacity = <String, double>{};
   bool fallback = false;
-  Layout(this.size, [PadProfile? profile]) {
+  final PadModel model;
+  Layout(this.size, [PadProfile? profile])
+    : model = profile?.model ?? PadModel.xbox360 {
     final w = size.width, h = size.height;
     scale = math.min(w / 780, h / 360);
     final s = scale;
@@ -116,6 +118,12 @@ class Layout {
         d.size,
         true,
       );
+    }
+    if (model.sony) {
+      final stick = zones['leftStick']!;
+      final pad = zones['dpad']!;
+      zones[stick.key] = Zone(stick.key, pad.center, pad.size, true);
+      zones[pad.key] = Zone(pad.key, stick.center, stick.size, true);
     }
     status = Rect.fromCenter(
       center: Offset(w / 2, zones['lt']!.center.dy),
@@ -260,6 +268,8 @@ class Controls {
     final l = contact('leftStick')?.vector ?? Offset.zero;
     final r = contact('rightStick')?.vector ?? Offset.zero;
     return {
+      if (profile.model.native && !profile.compatibility)
+        'model': profile.model.name,
       'lx': l.dx,
       'ly': -l.dy,
       'rx': r.dx,
