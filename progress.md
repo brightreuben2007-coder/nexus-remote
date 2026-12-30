@@ -2,9 +2,9 @@
 
 ## Current position
 Phase: 13
-Last completed task: Approved VIEW / CONTROL switch and mirrored pointer controls installed on Windows and S22. Profile APK hash verified, PC listeners and phone connection observed. See docs/screen.md.
+Last completed task: Phase 13 installed on Windows and S22. Both installed hashes verified. Universal remote deferred until final build per user request.
 Dashboard check: 41 Windows tests and Ruff passed. Preview at 1340 x 830 used about 13% of one core animated and under 1% paused. No in-game benchmark. Globe and falling code pause during gamepad use or when minimized. Molecule removed by request. Windows listener verified after restart.
-Next task: Install the paired Phase 13 builds when the user returns. Check QSV and 60 FPS on S22, native controller recognition and rumble in games, automatic SCREEN access, zoomed taps, scaling, streaming performance and off-network Tailscale access. Only one physical display was available during development.
+Next task: Check QSV and 60 FPS on S22, native controller recognition and rumble in games, automatic SCREEN access, zoomed taps, scaling, streaming performance and off-network Tailscale access. Only one physical display was available during development.
 
 ## Phases
 | Phase | Name | Status |
@@ -23,7 +23,7 @@ Next task: Install the paired Phase 13 builds when the user returns. Check QSV a
 | 10 | Polish and packaging | Awaiting clean-PC and device tests |
 | 11 | Remote access | Awaiting off-network test |
 | 12 | Screen mirroring | 12C installed, awaiting live device tests |
-| 13 | Quick Sync and native controller verification | Awaiting update and S22 validation |
+| 13 | Quick Sync and native controller verification | Installed, awaiting live checks |
 
 ## Manual tests waiting for me
 - [ ] Verify all controls on S22, simultaneous inputs and release on Wi-Fi loss.
