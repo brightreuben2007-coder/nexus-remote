@@ -53,13 +53,17 @@ def unique(pairs):
 
 
 def parse(raw):
-    if not isinstance(raw, str) or len(raw.encode()) > 8192:
+    if not isinstance(raw, str) or len(raw.encode()) > 65536:
         raise ValueError
     msg = json.loads(raw, object_pairs_hook=unique)
     if not isinstance(msg, dict) or not {"v", "type", "payload"} <= msg.keys():
         raise ValueError
     kind, data = msg["type"], msg["payload"]
     if type(msg["v"]) is not int or msg["v"] != 1 or not isinstance(data, dict):
+        raise ValueError
+    if len(raw.encode()) > 8192 and not (
+        kind == "command" and msg.get("action") == "screen.answer"
+    ):
         raise ValueError
     if kind == "gamepad":
         return snapshot(msg)
@@ -72,6 +76,17 @@ def parse(raw):
         ):
             raise ValueError
         action = msg["action"]
+        if action in ("screen.start", "screen.stop", "screen.answer", "screen.live"):
+            if action == "screen.answer":
+                if (
+                    data.keys() != {"sdp"}
+                    or not isinstance(data["sdp"], str)
+                    or not data["sdp"].startswith("v=0")
+                ):
+                    raise ValueError
+            elif data:
+                raise ValueError
+            return "screen", (int(request), (action, data))
         if action == "appearance.accent":
             rgb = data.get("rgb")
             if (

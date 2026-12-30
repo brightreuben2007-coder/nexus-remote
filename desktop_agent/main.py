@@ -91,6 +91,9 @@ async def main():
             root.update()
             await asyncio.sleep(0.04)
     finally:
+        agent.sharing.stop()
+        if agent.sharing.closing:
+            await asyncio.gather(*agent.sharing.closing, return_exceptions=True)
         if tray:
             tray.icon.stop()
         root.destroy()

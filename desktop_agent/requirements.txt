@@ -1,3 +1,8 @@
+aiortc==1.18.0
+av==19.1.0
+dxcam==0.3.0
+mss==10.2.0
+numpy==2.6.0
 vgamepad==0.2.0
 cryptography==51.0.1
 qrcode==8.3.1

@@ -127,6 +127,7 @@ class Link {
       return null;
     }
     final id = (++_requestId).toString();
+    if (action == 'screen.start') _offerId = id;
     final reply = Completer<Map<String, dynamic>?>();
     _commands[id] = reply;
     _outbox.add({
@@ -143,11 +144,14 @@ class Link {
       _fail('OFFLINE');
       return null;
     } finally {
+      if (_offerId == id) _offerId = null;
       _commands.remove(id);
     }
   }
 
   bool supportsAccent = false;
+  bool viewer = false;
+  String? _offerId;
 
   void gamepad(Map<String, dynamic> snapshot) {
     _enqueue('gamepad', snapshot);
@@ -228,11 +232,20 @@ class Link {
 
   void _receive(dynamic raw) {
     try {
-      if (raw is! String || utf8.encode(raw).length > 8192) {
+      if (raw is! String || utf8.encode(raw).length > 65536) {
         throw const FormatException();
       }
       final msg = jsonDecode(raw) as Map<String, dynamic>;
-      if (msg['type'] == 'response' && msg['v'] is int && msg['v'] == 1) {
+      final offer =
+          msg['type'] == 'screen.offer' &&
+          _offerId != null &&
+          msg['request_id'] == _offerId;
+      if (!offer && utf8.encode(raw).length > 8192) {
+        throw const FormatException();
+      }
+      if ((msg['type'] == 'response' || offer) &&
+          msg['v'] is int &&
+          msg['v'] == 1) {
         final reply = _commands[msg['request_id']];
         final success = msg['success'] as bool;
         if (reply == null ||
@@ -279,6 +292,10 @@ class Link {
     required bool saved,
   }) {
     final expected = {'pc', 'device', if (!saved) 'token'};
+    if (reply.containsKey('viewer')) {
+      if (reply['viewer'] is! bool) throw const LinkError('INVALID');
+      expected.add('viewer');
+    }
     if (reply.containsKey('tailscale')) {
       final route = reply['tailscale'];
       if (route is! String || !Endpoint.tailscale(route)) {
@@ -319,7 +336,7 @@ class Link {
       try {
         final socket = await WebSocket.connect(
           'wss://$host:${endpoint.port}/',
-          headers: const {'X-Nexus-Routes': '1'},
+          headers: const {'X-Nexus-Routes': '1', 'X-Nexus-Viewer': '1'},
           customClient: client,
         ).timeout(const Duration(seconds: 6));
         link = Link._(socket, client, host);
@@ -330,6 +347,7 @@ class Link {
             'code': endpoint.credential,
         }, 'ready');
         link.supportsAccent = readySupportsAccent(reply, saved: endpoint.saved);
+        link.viewer = reply['viewer'] == true;
         link.tail = reply['tailscale'] as String?;
         link.pc = reply['pc'] as String;
         link.device = reply['device'] as String;

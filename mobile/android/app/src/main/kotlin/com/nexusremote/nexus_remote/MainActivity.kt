@@ -25,6 +25,20 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexus/viewer")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "protect" && call.arguments is Boolean) {
+                    val flags = WindowManager.LayoutParams.FLAG_SECURE
+                    if (call.arguments == true) {
+                        window.addFlags(flags)
+                    } else {
+                        window.clearFlags(flags)
+                    }
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexus/desktop")
             .setMethodCallHandler { call, result ->
                 val client = "com.microsoft.rdc.androidx"

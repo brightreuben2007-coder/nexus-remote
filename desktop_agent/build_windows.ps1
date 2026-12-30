@@ -8,6 +8,8 @@ try {
         '--onefile', '--windowed', '--name', 'NEXUS Remote',
         '--collect-all', 'winrt', '--collect-submodules', 'comtypes',
         '--hidden-import', 'pystray._win32',
+        '--collect-all', 'av', '--collect-all', 'dxcam',
+        '--collect-submodules', 'mss.windows', '--collect-all', 'pylibsrtp',
         '--specpath', 'build', '--icon', "$PSScriptRoot\build\nexus.ico",
         '--add-data', "$PSScriptRoot\gamepad\viiper_bridge.cjs:gamepad",
         '--add-binary', "${PSScriptRoot}\.venv\Lib\site-packages\vgamepad\win\vigem\client\x64\ViGEmClient.dll:vgamepad/win/vigem/client/x64",

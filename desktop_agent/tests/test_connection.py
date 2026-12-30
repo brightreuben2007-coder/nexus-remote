@@ -59,6 +59,29 @@ class Connection(unittest.IsolatedAsyncioTestCase):
                 await ws.recv()
             self.assertEqual(ws.close_reason, reason)
 
+    async def test_viewer_requires_authentication_and_local_permission(self):
+        start = json.dumps(
+            {
+                "v": 1,
+                "type": "command",
+                "action": "screen.start",
+                "request_id": "1",
+                "payload": {},
+            }
+        )
+        await self.rejected(start, "UNAUTHORIZED")
+        async with self.open(additional_headers={"X-Nexus-Viewer": "1"}) as ws:
+            await ws.send(encode("pair", code=self.registry.code))
+            ready = json.loads(await ws.recv())["payload"]
+            self.assertTrue(ready["viewer"])
+            self.agent.sharing.indicate = Mock()
+            await ws.send(start)
+            self.assertEqual(json.loads(await ws.recv())["payload"]["state"], "denied")
+            self.agent.sharing.indicate.assert_not_called()
+            self.agent.sharing.permit(ready["device"], True)
+            await self.agent.revoke(ready["device"])
+            self.assertFalse(self.agent.sharing.allowed)
+
     async def test_route_negotiation(self):
         self.agent.tail = "100.64.0.9"
         async with self.open() as ws:

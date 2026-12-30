@@ -228,11 +228,15 @@ class PairingWindow:
         self.listbox.pack(fill="both", expand=True)
         self.remove = self.button(devices, "REVOKE SELECTED", self.revoke)
         self.remove.configure(state="disabled")
+        self.banner = None
+        self.agent.sharing.indicate = self.indicate
+        self.permission = self.button(
+            devices, "ALLOW SCREEN SHARING", self.toggle_screen
+        )
+        self.permission.configure(state="disabled")
         self.listbox.bind(
             "<<ListboxSelect>>",
-            lambda _: self.remove.configure(
-                state="normal" if self.listbox.curselection() else "disabled"
-            ),
+            self.update_permission,
         )
         self.app_list = tk.Listbox(
             apps,
@@ -483,6 +487,62 @@ class PairingWindow:
     def stop(self):
         self.running = False
 
+    def update_permission(self, event=None):
+        selection = self.listbox.curselection()
+        enabled = bool(selection)
+        state = "normal" if enabled else "disabled"
+        self.remove.configure(state=state)
+        allowed = (
+            enabled and self.listbox.get(selection[0]) in self.agent.sharing.allowed
+        )
+        self.permission.configure(
+            state=state,
+            text="DISABLE SCREEN SHARING" if allowed else "ALLOW SCREEN SHARING",
+        )
+
+    def toggle_screen(self):
+        selected = self.listbox.curselection()
+        if selected:
+            label = self.listbox.get(selected[0])
+            sharing = self.agent.sharing
+            if list(self.registry.devices.values()).count(label) == 1:
+                sharing.permit(label, label not in sharing.allowed)
+            self.update_permission()
+
+    def stop_sharing(self):
+        sharing = self.agent.sharing
+        if sharing.label:
+            sharing.permit(sharing.label, False)
+            self.update_permission()
+
+    def indicate(self, label):
+        if self.banner:
+            old, self.banner = self.banner, None
+            old.destroy()
+        if label:
+            bar = self.banner = tk.Toplevel(self.root)
+            bar.title("NEXUS Remote / Sharing")
+            bar.attributes("-topmost", True)
+            bar.resizable(False, False)
+            bar.geometry("+20+20")
+            bar.protocol("WM_DELETE_WINDOW", self.stop_sharing)
+            bar.bind(
+                "<Unmap>",
+                lambda _: self.stop_sharing() if self.banner is bar else None,
+            )
+            tk.Button(
+                bar,
+                text=f"SHARING   /   {label}      STOP SHARING",
+                font=LABEL,
+                command=self.stop_sharing,
+                bg="#B42318",
+                fg="white",
+                padx=18,
+                pady=8,
+                cursor="hand2",
+            ).pack()
+            bar.update_idletasks()
+
     def revoke(self):
         if selected := self.listbox.curselection():
             asyncio.create_task(self.agent.revoke(self.listbox.get(selected[0])))
@@ -501,6 +561,7 @@ class PairingWindow:
         self.refresh.configure(state="normal")
 
     def tick(self):
+        self.agent.sharing.check()
         if self.agent.accent != self.applied and time.monotonic() >= self.next_accent:
             self.next_accent = time.monotonic() + 0.4
             self.apply_mode()
@@ -536,6 +597,7 @@ class PairingWindow:
             for device in devices:
                 self.listbox.insert("end", device)
             self.last_devices = devices
+            self.update_permission()
         if not self.endpoint:
             return
         left = max(0, int(self.registry.expires - time.monotonic() + 0.999))

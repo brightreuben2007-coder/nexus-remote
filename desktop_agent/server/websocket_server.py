@@ -10,6 +10,7 @@ from gamepad.vigem_backend import ViGEmBackend
 from handlers import keyboard, media
 from handlers.launcher import Launcher
 from handlers.mouse import Mouse
+from handlers.screen import Sharing
 from handlers.system import System
 from protocol.messages import encode, parse
 from server.authentication import digest
@@ -23,6 +24,7 @@ class Agent:
         self.controller = Controller(backend or ViGEmBackend())
         self.registry = registry
         self.clients = {}
+        self.sharing = Sharing()
         self.tail = None
         self.accent = None
         self.mouse = Mouse()
@@ -30,6 +32,7 @@ class Agent:
 
     async def revoke(self, label):
         self.registry.revoke(label)
+        self.sharing.permit(label, False)
         for ws, name in list(self.clients.items()):
             if name == label:
                 self.controller.release(ws)
@@ -88,7 +91,11 @@ class Agent:
             await ws.close(1008)
             return
         try:
-            kind, value = parse(await asyncio.wait_for(ws.recv(), 8))
+            hello = await asyncio.wait_for(ws.recv(), 8)
+            if len(hello.encode() if isinstance(hello, str) else hello) > 8192:
+                await ws.close(1009)
+                return
+            kind, value = parse(hello)
             reply = {"pc": socket.gethostname()}
             if kind == "pair":
                 token, label = self.registry.pair(value)
@@ -102,6 +109,8 @@ class Agent:
                 raise PermissionError("UNAUTHORIZED")
             if self.tail and ws.request.headers.get_all("X-Nexus-Routes") == ["1"]:
                 reply["tailscale"] = self.tail
+            if ws.request.headers.get_all("X-Nexus-Viewer") == ["1"]:
+                reply["viewer"] = True
             self.clients[ws] = label
             await ws.send(encode("ready", accent=True, device=label, **reply))
             start, count = time.monotonic(), 0
@@ -115,14 +124,21 @@ class Agent:
                 if count > 240 or digest(token) not in self.registry.devices:
                     await ws.close(1008)
                     return
+                oversized = len(raw.encode() if isinstance(raw, str) else raw) > 8192
+                if oversized and self.sharing.owner is not ws:
+                    await ws.close(1009)
+                    return
                 kind, value = parse(raw)
-                if kind in ("keyboard", "media", "system", "apps", "accent"):
+                if kind in ("keyboard", "media", "system", "apps", "accent", "screen"):
                     request, payload = value
                     if request <= last_request:
                         raise ValueError
                     last_request = request
                     result = None
-                    if kind == "accent":
+                    if kind == "screen":
+                        result = await self.sharing.handle(ws, label, *payload)
+                        success = True
+                    elif kind == "accent":
                         self.accent = payload
                         success = True
                         result = {}
@@ -150,7 +166,14 @@ class Agent:
                             "code": "INPUT_BLOCKED",
                             "message": "Check the focused window.",
                         }
-                    await ws.send(json.dumps(reply, ensure_ascii=False))
+                    if kind == "screen" and result.get("state") == "offer":
+                        reply["type"] = "screen.offer"
+                    encoded = json.dumps(reply, ensure_ascii=False)
+                    if len(encoded.encode()) > (
+                        65536 if reply["type"] == "screen.offer" else 8192
+                    ):
+                        raise ValueError
+                    await ws.send(encoded)
                     continue
                 if kind == "mouse":
                     seq, state = value
@@ -186,6 +209,8 @@ class Agent:
         except ConnectionClosed:
             pass
         finally:
+            if self.sharing.owner is ws:
+                self.sharing.stop()
             if scheduled:
                 scheduled.cancel()
             if feedback:
@@ -207,7 +232,7 @@ class Agent:
             port,
             ssl=context,
             origins=[None],
-            max_size=8192,
+            max_size=65536,
             max_queue=1,
             compression=None,
             logger=logger,

@@ -8,6 +8,7 @@ import '../keyboard/keys.dart';
 import '../media/media.dart';
 import '../system/system.dart';
 import '../launcher/apps.dart';
+import '../screen/viewer.dart';
 import 'session.dart';
 
 class Status extends StatefulWidget {
@@ -97,6 +98,7 @@ class Dashboard extends StatelessWidget {
       'MEDIA': Icons.play_arrow,
       'SYSTEM': Icons.settings,
       'APPS': Icons.apps,
+      'SCREEN': Icons.monitor_outlined,
     };
     return Column(
       children: [
@@ -134,7 +136,7 @@ class Dashboard extends StatelessWidget {
                 (c.maxWidth /
                         (64 * MediaQuery.textScalerOf(context).scale(14) / 14))
                     .floor()
-                    .clamp(1, 5);
+                    .clamp(1, 3);
             return Wrap(
               spacing: 4,
               runSpacing: 8,
@@ -151,6 +153,7 @@ class Dashboard extends StatelessWidget {
                                 'MEDIA',
                                 'SYSTEM',
                                 'APPS',
+                                'SCREEN',
                               }.contains(mode.key) &&
                               (session.phase == Phase.connected ||
                                   (mode.key == 'SYSTEM' && session.paired))
@@ -161,6 +164,7 @@ class Dashboard extends StatelessWidget {
                                   'MEDIA' => MediaScreen(session),
                                   'SYSTEM' => SystemScreen(session),
                                   'APPS' => AppsScreen(session),
+                                  'SCREEN' => ScreenViewer(session),
                                   _ => Touchpad(session),
                                 },
                               ),

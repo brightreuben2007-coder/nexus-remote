@@ -40,6 +40,8 @@ class Session extends ChangeNotifier {
   double? get jitter => _link?.timing.jitter;
   double? get meanLatency => _link?.timing.average;
   void Function(int, int)? onRumble;
+  Link? get viewerLink =>
+      phase == Phase.connected && _link?.viewer == true ? _link : null;
   bool get paired => _saved != null;
   Future<Map<String, dynamic>?> apps(
     String action, [

@@ -1,10 +1,10 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 11
-Last completed task: Installed Phase 11 on Windows and S22. Both listeners verified. Signed release verified. See docs/remote-access.md.
+Phase: 12A
+Last completed task: Approved early view-only milestone installed on Windows and S22 (profile APK hash verified). See docs/screen.md.
 Dashboard check: 41 Windows tests and Ruff passed. Preview at 1340 x 830 used about 13% of one core animated and under 1% paused. No in-game benchmark. Globe and falling code pause during gamepad use or when minimized. Molecule removed by request. Windows listener verified after restart.
-Next task: Confirm TOUCH from a separate internet connection when available. No mobile data available during the initial test. Phase 12 remains deferred.
+Next task: Check the S22 stream and stop controls, report performance and stop before 12B. Phase 11 off-network TOUCH verification remains pending.
 
 ## Phases
 | Phase | Name | Status |
@@ -22,7 +22,7 @@ Next task: Confirm TOUCH from a separate internet connection when available. No 
 | 9 | App launcher | Awaiting my test |
 | 10 | Polish and packaging | Awaiting clean-PC and device tests |
 | 11 | Remote access | Awaiting off-network test |
-| 12 | Screen mirroring | Not started |
+| 12 | Screen mirroring | 12A awaiting live device measurements |
 
 ## Manual tests waiting for me
 - [ ] Verify all controls on S22, simultaneous inputs and release on Wi-Fi loss.

@@ -37,6 +37,11 @@ void main() {
       bool check(Map<String, dynamic> data) =>
           Link.readySupportsAccent(data, saved: saved);
       expect(check(reply), isFalse);
+      expect(check({...reply, 'viewer': true, 'accent': true}), isTrue);
+      expect(
+        () => check({...reply, 'viewer': 'true'}),
+        throwsA(isA<LinkError>()),
+      );
       expect(
         check({...reply, 'tailscale': '100.64.1.2', 'accent': true}),
         isTrue,
