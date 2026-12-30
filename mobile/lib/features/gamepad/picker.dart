@@ -109,7 +109,7 @@ class _PadPickerState extends State<PadPicker> {
                       child: Text(
                         pad.compatibility
                             ? 'Windows sees Xbox 360'
-                            : 'VIIPER  /  ${model.title}  /  No rumble',
+                            : 'VIIPER  /  ${model.title}${model.sony ? "" : "  /  No rumble"}',
                         style: readout.copyWith(fontSize: 12, color: muted),
                       ),
                     ),

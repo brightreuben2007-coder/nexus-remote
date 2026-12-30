@@ -208,7 +208,10 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
       final listing = await link!.command('screen.list_monitors', {});
       if (!mounted || ended) return;
       final displays = listing?['monitors'] as List? ?? [];
-      var selected = monitor, resolution = height, rate = limit;
+      final fast = listing?['accelerated'] == true;
+      var selected = monitor,
+          resolution = height,
+          rate = !fast && limit == 60 ? 30 : limit;
       final apply = await showModalBottomSheet<bool>(
         context: context,
         isScrollControlled: true,
@@ -259,16 +262,13 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
                       ),
                     ],
                   ),
-                  choices(
-                    'QUALITY',
-                    [540, 720, 1080],
-                    resolution,
-                    'p',
-                    (v) => resolution = v,
-                  ),
+                  choices('QUALITY', [540, 720, 1080], resolution, 'p', (v) {
+                    resolution = v;
+                    if (resolution > 720 && rate == 60) rate = 30;
+                  }),
                   choices(
                     'FRAME LIMIT',
-                    [15, 24, 30],
+                    [15, 24, 30, if (fast && resolution <= 720) 60],
                     rate,
                     ' FPS',
                     (v) => rate = v,
@@ -382,6 +382,7 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
           emittedFrames = count;
         }
         if (last > 0 && now > last) {
+          final encoder = status?['accelerated'] == true ? 'QSV' : 'CPU';
           final timing = bufferMs == null
               ? 'FIRST ~${delay ?? "--"} ms'
               : 'BUFFER $bufferMs ms';
@@ -389,7 +390,7 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
           final mbps = ((b - bytes) * .008 / (now - last)).toStringAsFixed(2);
           setState(
             () => metrics =
-                '${height}p  /  $fps FPS  /  $mbps Mbps  /  PC ${status?['cpu']}%  /  $timing',
+                '$encoder  /  ${height}p  /  $fps FPS  /  $mbps Mbps  /  PC ${status?['cpu']}%  /  $timing',
           );
         }
         frames = n;

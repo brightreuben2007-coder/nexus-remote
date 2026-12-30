@@ -6,7 +6,9 @@ Open NEXUS Remote on Windows and the phone. After the phone displays the PC name
 
 Tap the controller name in the top status strip. Preview Xbox 360, Xbox One, DualShock 4, DualSense or Switch 2 Pro and tap Apply. The choice is saved with the current profile. Custom button placements override model defaults.
 
-Windows Compatibility is initially on. Games see an Xbox 360 pad and the face buttons follow physical position, so an Xbox A prompt means the bottom button (Cross or Nintendo B). Both Xbox layouts use this output. With VIIPER, turn compatibility off to request a native PlayStation or Switch 2 Pro device. Change models before starting the game. Native output does not forward rumble, motion sensors, touchpad or adaptive trigger effects. The ViGEm fallback always uses Xbox 360.
+Windows Compatibility is initially on. Games see an Xbox 360 pad and the face buttons follow physical position, so an Xbox A prompt means the bottom button (Cross or Nintendo B). Both Xbox layouts use this output. With VIIPER, turn compatibility off to request a native PlayStation or Switch 2 Pro device. Change models before starting the game. Native DualShock 4 and DualSense forward standard motor intensity to the phone. Nintendo HD rumble, motion sensors, touchpad and adaptive trigger effects remain unavailable.
+
+Windows recognized the three devices individually with neutral input on this laptop. DualShock 4 reported 054C:09CC, DualSense 054C:0CE6 and Switch 2 Pro 057E:2069. A game can require XInput even if Windows detects the controller. For an unresponsive game, exit it, enable Windows Compatibility, apply and relaunch. To check basic mapping without a game, use joy.cpl and verify the four face buttons, stick directions, triggers and release. To repeat the bridge tests run `node desktop_agent/tests/bridge_checks.cjs` from the project root after staging VIIPER. The ViGEm fallback always uses Xbox 360.
 
 ## Using the controls
 

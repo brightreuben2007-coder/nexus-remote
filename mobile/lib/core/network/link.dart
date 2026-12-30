@@ -139,7 +139,9 @@ class Link {
     });
     _writing ??= _drain();
     try {
-      return await reply.future.timeout(const Duration(seconds: 5));
+      return await reply.future.timeout(
+        Duration(seconds: action == 'screen.start' ? 11 : 5),
+      );
     } on TimeoutException {
       _fail('OFFLINE');
       return null;

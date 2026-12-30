@@ -7,12 +7,12 @@ import statistics
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import numpy as np
 import psutil
 from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription
-from av import VideoFrame
 from handlers.screen import Desktop
 from protocol.messages import encode
 from server.authentication import Registry, identity
@@ -21,15 +21,22 @@ from websockets.asyncio.client import connect
 
 from tests.test_gamepad import frame
 
+capture = Desktop.capture
+
 
 def pattern(track):
-    pixels = np.zeros((1080, 1920, 4), dtype=np.uint8)
-    pixels[:, ::35, 1] = 180
+    if track.camera is None:
+        pixels = np.zeros((1080, 1920, 4), dtype=np.uint8)
+        pixels[:, ::35, 1] = 180
+        track.camera = SimpleNamespace(
+            grab=lambda **kwargs: pixels, release=lambda: None
+        )
+    pixels = track.camera.grab()
+    old = ((track.frames - 1) * 23) % 1700
+    pixels[:, old : old + 180, 2] = 0
     x = (track.frames * 23) % 1700
     pixels[:, x : x + 180, 2] = 240
-    return VideoFrame.from_ndarray(pixels, format="bgra").reformat(
-        width=1280, height=720, format="yuv420p"
-    )
+    return capture(track)
 
 
 async def sample(ws):
@@ -51,7 +58,7 @@ async def sample(ws):
 sample.seq = 0
 
 
-async def run():
+async def run(rate=30):
     with (
         tempfile.TemporaryDirectory() as tmp,
         patch("aioice.ice.get_host_addresses", return_value=["127.0.0.1"]),
@@ -110,6 +117,20 @@ async def run():
                     f"First decode {(time.monotonic() - share.track.first) * 1000:.0f} ms"
                 )
 
+                print("Quick Sync:", share.track.accelerated)
+                if rate == 60:
+                    result = await request(
+                        3,
+                        "screen.configure",
+                        {
+                            "monitor": 0,
+                            "height": 720,
+                            "fps": 60,
+                        },
+                    )
+                    if result["state"] != "live":
+                        raise RuntimeError("60 fps unavailable")
+
                 async def count():
                     while True:
                         await track.recv()
@@ -127,6 +148,10 @@ async def run():
                         if s.type == "outbound-rtp"
                     )
 
+                # Exclude mode renegotiation and initial keyframe from steady rates.
+                await asyncio.sleep(1.5)
+                count.frames = 0
+                cpu.cpu_percent()
                 initial = await sent()
                 start = time.monotonic()
                 print("ON")
@@ -137,7 +162,7 @@ async def run():
                 )
                 consumer.cancel()
                 await asyncio.gather(consumer, return_exceptions=True)
-                await request(3, "screen.stop", {})
+                await request(4, "screen.stop", {})
         finally:
             agent.sharing.stop()
             await asyncio.gather(receiver.close(), *agent.sharing.closing)
@@ -145,4 +170,6 @@ async def run():
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    import sys
+
+    asyncio.run(asyncio.wait_for(run(60 if "--60" in sys.argv else 30), 35))

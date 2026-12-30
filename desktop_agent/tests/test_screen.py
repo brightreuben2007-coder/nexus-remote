@@ -47,7 +47,8 @@ class ScreenTest(unittest.IsolatedAsyncioTestCase):
         settings = {"height": 720, "fps": 24, "monitor": 0}
         self.assertEqual(parse(command("screen.configure", settings))[0], "screen")
         for change in [
-            {"fps": 60},
+            {"fps": 61},
+            {"fps": 60, "height": 1080},
             {"height": 4320},
             {"monitor": -1},
             {"monitor": True},
@@ -82,6 +83,11 @@ class ScreenTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["monitors"], [[1920, 1080], [1280, 720]])
         self.assertEqual(await configure(share.owner), "live")
         self.assertEqual(share.track.settings, (1, 1080, 15))
+        data.update(height=720, fps=60)
+        self.assertEqual(await configure(share.owner), "unavailable")
+        share.track.accelerated = True
+        self.assertEqual(await configure(share.owner), "live")
+        self.assertEqual(share.track.settings, (1, 720, 60))
 
     def test_message_limits(self):
         sdp = {"sdp": "v=0" + "x" * 9000}

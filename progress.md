@@ -1,10 +1,10 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 12C
+Phase: 13
 Last completed task: Approved VIEW / CONTROL switch and mirrored pointer controls installed on Windows and S22. Profile APK hash verified, PC listeners and phone connection observed. See docs/screen.md.
 Dashboard check: 41 Windows tests and Ruff passed. Preview at 1340 x 830 used about 13% of one core animated and under 1% paused. No in-game benchmark. Globe and falling code pause during gamepad use or when minimized. Molecule removed by request. Windows listener verified after restart.
-Next task: Check native controller recognition in games, automatic SCREEN access, zoomed taps, scaling, streaming performance and off-network Tailscale access. Only one physical display was available during development.
+Next task: Install the paired Phase 13 builds when the user returns. Check QSV and 60 FPS on S22, native controller recognition and rumble in games, automatic SCREEN access, zoomed taps, scaling, streaming performance and off-network Tailscale access. Only one physical display was available during development.
 
 ## Phases
 | Phase | Name | Status |
@@ -23,6 +23,7 @@ Next task: Check native controller recognition in games, automatic SCREEN access
 | 10 | Polish and packaging | Awaiting clean-PC and device tests |
 | 11 | Remote access | Awaiting off-network test |
 | 12 | Screen mirroring | 12C installed, awaiting live device tests |
+| 13 | Quick Sync and native controller verification | Awaiting update and S22 validation |
 
 ## Manual tests waiting for me
 - [ ] Verify all controls on S22, simultaneous inputs and release on Wi-Fi loss.
@@ -73,3 +74,5 @@ Next task: Check native controller recognition in games, automatic SCREEN access
 
 - Controller picker and automatic SCREEN grants installed on Windows and S22. 55 Windows and 37 Flutter tests passed. Both installed hashes verified. VIIPER accepted DS4, DualSense and Switch 2 Pro reports with USB attachment disabled. Xbox One native initialization failed, so that layout uses Xbox 360 output. Native rumble and actual in-game recognition unverified. Existing and future pairings get SCREEN access until explicitly blocked. Desktop Stop blocks persist across restarts. Distribution APK still at Phase 11.
 - Scroll latency update installed on Windows and S22, both hashes verified. User confirmed much smoother scrolling. Borrowed capture pixels, reused fast scaler, enabled Android zero playout delay and added interval BUFFER stats. Synthetic 1080p to 720p VP8 conversion median 10.95 ms before and 2.94 ms after in separate runs. Not a measurement of phone latency. 56 Windows and 37 Flutter tests passed, lint and analysis clean.
+
+- Phase 13 staged, installation deferred at user request. Windows companion and installer verified, S22 profile APK integrity checked, distribution release remains at Phase 11. Verified all three native controller families in Windows with neutral reports and clean removal. Added standard DualShock 4 and DualSense rumble forwarding. 58 Windows tests, 37 Flutter tests and four bridge checks passed. Quick Sync H.264 uses a version-specific aiortc 1.18 sender hook with software fallback. See docs/screen.md for comparable synthetic measurements. Pending live game compatibility, vibration, 60 FPS and scrolling on S22.

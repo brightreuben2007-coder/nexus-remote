@@ -43,6 +43,24 @@ function mapFrame([buttons, lt, rt, lx, ly, rx, ry]) {
     });
 }
 
+function motorReports(reportType, send) {
+    const size = { xbox360: 2, dualshock4: 8, dualsense: 31 }[reportType];
+    let pending = Buffer.alloc(0);
+    return (data) => {
+        if (!size) return;
+        pending = Buffer.concat([pending, data]);
+        while (pending.length >= size) {
+            if (reportType === "xbox360") {
+                send(pending[0], pending[1]);
+            } else if ((pending[0] & 1) || (reportType === "dualsense" && (pending[2] & 4))) {
+                const small = reportType === "dualsense" ? 3 : 1;
+                send(pending[small + 1], pending[small]);
+            }
+            pending = pending.subarray(size);
+        }
+    };
+}
+
 async function main() {
     const key = fs.readFileSync(path.join(process.env.APPDATA, "VIIPER", "viiper.key.txt"), "utf8").trim();
     if (!key) throw new Error("No local credentials");
@@ -53,15 +71,9 @@ async function main() {
     const { device } = await client.addDeviceAndConnect(busId, { type });
     device.on("error", () => process.exit(1));
     device.on("end", () => process.exit(1));
-    let pending = Buffer.alloc(0);
-    device.on("output", (data) => {
-        if (type !== "xbox360") return;
-        pending = Buffer.concat([pending, data]);
-        while (pending.length >= 2) {
-            process.stdout.write(`motor ${pending[0]} ${pending[1]}\n`);
-            pending = pending.subarray(2);
-        }
-    });
+    device.on("output", motorReports(type, (large, small) => {
+        process.stdout.write(`motor ${large} ${small}\n`);
+    }));
     const lines = readline.createInterface({ input: process.stdin });
     process.stdout.write("ready\n");
     for await (const line of lines) {
@@ -71,8 +83,12 @@ async function main() {
     device.close();
 }
 
-main().catch((err) => {
-    // Never print exception text, credentials or input frames.
-    process.stderr.write(`VIIPER client failed: ${err.name} at ${err.stack.split("\n").find(s => s.includes("viiper_bridge.cjs:"))?.match(/cjs:\d+/)?.[0]}\n`);
-    process.exit(1);
-});
+module.exports = { mapFrame, motorReports };
+
+if (require.main === module) {
+    main().catch((err) => {
+        // Never print credentials or input frames.
+        process.stderr.write(`VIIPER client failed: ${err.name}\n`);
+        process.exit(1);
+    });
+}

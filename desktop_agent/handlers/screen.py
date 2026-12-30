@@ -15,6 +15,7 @@ from aiortc import (
 from aiortc.mediastreams import MediaStreamError
 from av import VideoFrame
 from av.video.reformatter import Interpolation, VideoReformatter
+from handlers import quick_sync
 
 
 def restrict_sdp(sdp, address):
@@ -62,10 +63,12 @@ class Desktop(VideoStreamTrack):
         self.camera = None
         self.fallback = None
         self.first = None
-        self.last = 0
+        self.last = self.next_due = 0
         self.frames = 0
         self.monitors = []
         self.settings = (0, 720, 30)
+        self.sender = self.prepared = None
+        self.accelerated = False
 
     def capture(self):
         if self.readyState != "live":
@@ -118,14 +121,26 @@ class Desktop(VideoStreamTrack):
             interpolation=Interpolation.FAST_BILINEAR,
             width=width,
             height=height,
-            format="yuv420p",
+            format="nv12" if self.accelerated else "yuv420p",
         )
 
     async def recv(self):
-        await asyncio.sleep(max(0, self.last + 1 / self.settings[2] - time.monotonic()))
+        # Python on Windows uses a high-resolution wait on this worker.
+        # Avoid rounding short 60 Hz waits up to a full asyncio timer tick.
+        due = self.next_due
+        if due > time.perf_counter():
+            await asyncio.get_running_loop().run_in_executor(
+                self.pool, time.sleep, max(0, due - time.perf_counter())
+            )
         if self.readyState != "live":
             raise MediaStreamError
-        self.last = time.monotonic()
+        if self.sender is not None:
+            quick_sync.bind_encoder(self.sender, self)
+            self.sender = None
+        self.last = time.perf_counter()
+        period = 1 / self.settings[2]
+        self.next_due = max(due + period, self.last + period * .9)
+        capture_started = time.monotonic()
         try:
             frame = await asyncio.get_running_loop().run_in_executor(
                 self.pool, self.capture
@@ -136,9 +151,10 @@ class Desktop(VideoStreamTrack):
         if self.readyState != "live":
             raise MediaStreamError
         if self.first is None:
-            self.first = self.last
+            self.first = capture_started
+            self.origin = self.last
         self.frames += 1
-        frame.pts = int((self.last - self.first) * 90000)
+        frame.pts = int((self.last - self.origin) * 90000)
         frame.time_base = Fraction(1, 90000)
         return frame
 
@@ -264,8 +280,21 @@ class Sharing:
             self.cpu.cpu_percent()
             try:
                 self.indicate(label)
-                peer.addTrack(self.track)
-                peer.getTransceivers()[0].direction = "sendonly"
+                sender = peer.addTrack(self.track)
+                transceiver = peer.getTransceivers()[0]
+                transceiver.direction = "sendonly"
+                try:
+                    prepared = await asyncio.wait_for(
+                        asyncio.to_thread(quick_sync.prepare), 5
+                    )
+                except TimeoutError:
+                    prepared = None
+                if self.peer is not peer:
+                    return {"state": "stopped"}
+                if prepared is not None:
+                    self.track.prepared = prepared
+                    quick_sync.prefer_hardware(transceiver)
+                    self.track.sender = sender
                 await asyncio.wait_for(
                     peer.setLocalDescription(await peer.createOffer()), 4
                 )
@@ -329,6 +358,7 @@ class Sharing:
                 track.monitors = monitors
             return {
                 "state": "live",
+                "accelerated": track.accelerated,
                 "monitors": [[m["width"], m["height"]] for m in track.monitors],
             }
         if action == "screen.configure":
@@ -336,11 +366,14 @@ class Sharing:
             index = data["monitor"]
             if index and index >= len(self.track.monitors):
                 return {"state": "unavailable"}
+            if data["fps"] == 60 and not self.track.accelerated:
+                return {"state": "unavailable"}
             self.track.settings = (index, data["height"], data["fps"])
         self.deadline = time.monotonic() + 5
         first = self.track.first
         return {
             "state": "live",
+            "accelerated": self.track.accelerated,
             "cpu": round(self.cpu.cpu_percent() / max(1, psutil.cpu_count() or 1), 1),
             "age": round((time.monotonic() - first) * 1000) if first else None,
         }

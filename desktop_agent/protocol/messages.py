@@ -126,7 +126,8 @@ def parse(raw):
                     data.keys() != {"monitor", "height", "fps"}
                     or any(type(v) is not int for v in data.values())
                     or data["height"] not in (540, 720, 1080)
-                    or data["fps"] not in (15, 24, 30)
+                    or data["fps"] not in (15, 24, 30, 60)
+                    or (data["fps"] == 60 and data["height"] > 720)
                     or not 0 <= data["monitor"] < 16
                 ):
                     raise ValueError

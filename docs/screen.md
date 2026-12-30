@@ -7,7 +7,7 @@
 
 The viewer opens on the primary display at up to 720p and 30 FPS. Pinch around the area you want to see, then drag to pan. Double-tap to enlarge an area to 3× or return to fit. Zoom is capped at 8× and stays on the phone. It does not send pointer events or increase stream bitrate.
 
-Tap the floating magnification badge to expand or collapse the toolbar. **Reset zoom** fits the whole image. **Stream settings** lets you choose 540p, 720p or 1080p, limit playback to 15, 24 or 30 FPS and select an attached display. Press **Apply** to change the stream. Switching displays resets zoom. Reopen SCREEN to refresh the display list after plugging in another monitor. Granting screen sharing permits viewing any attached display. The PC stop control ends viewing across all displays.
+Tap the floating magnification badge to expand or collapse the toolbar. **Reset zoom** fits the whole image. **Stream settings** lets you choose 540p, 720p or 1080p, limit playback to 15, 24 or 30 FPS (also 60 FPS at 540p or 720p with Quick Sync) and select an attached display. Press **Apply** to change the stream. Switching displays resets zoom. Reopen SCREEN to refresh the display list after plugging in another monitor. Granting screen sharing permits viewing any attached display. The PC stop control ends viewing across all displays.
 
 The signal icon shows the control connection round-trip time. Three bars mean under 60 ms, two bars mean under 150 ms and one means 150 ms or more. Hold the icon to see the number. Video frame rate and bitrate are shown separately. Resolution presets preserve aspect ratio and never upscale the source. Higher presets can increase bandwidth and CPU usage.
 
@@ -48,3 +48,21 @@ For the synthetic test run `python -m tests.measure_screen` from desktop_agent w
 Android requests zero playout delay at WebRTC initialization. This prioritizes prompt updates over smoothing packet arrival variation. BUFFER is the interval average in milliseconds spent in the receiver jitter buffer, derived from changes in jitterBufferDelay and jitterBufferEmittedCount. It excludes capture, encoding, network transit, decode and display. FIRST remains the fallback if those counters are unavailable.
 
 Windows borrows BGRA pixels on the capture worker and reuses its scaler. Conversion to an independent YUV frame completes before the next grab. The 720p / 30 FPS default is unchanged. On a congested link try 540p at 30 FPS before reducing the frame limit.
+
+## Phase 13 performance
+
+QSV means that Intel Quick Sync is encoding H.264. CPU means software encoding. The Windows agent prepares the encoder only after an approved viewer requests a stream. Hardware initialization can take several seconds. Without a compatible encoder or H.264 negotiation, aiortc uses its normal software path. A Quick Sync error during a stream triggers software H.264 and caps playback at 30 FPS. No external encoder service or port is used.
+
+For the higher rate, open VIEW, expand the zoom toolbar, choose Stream settings, select 540p or 720p and choose 60 FPS. This is a maximum. The phone, Wi-Fi, monitor refresh and desktop activity can all reduce the delivered rate. Switch to 30 if motion becomes uneven.
+
+Run `python -m tests.measure_screen --60` in desktop_agent to measure a generated moving pattern. Run without the flag for the default. The test waits 1.5 seconds after configuration before sampling. First decode excludes negotiation and hardware initialization. This revision uses the real scaler with generated pixels. Do not treat past results with a different pattern implementation as a direct comparison.
+
+### Phase 13 generated 720p loopback comparison
+
+| Path | FPS limit | Decoded FPS | CPU including receiver | Mbps | Pad off / on mean ms | Pad off / on p95 ms |
+|---|---|---|---|---|---|---|
+| Software VP8 | 30 | 29.6 | 15.6% | 0.51 | 2.09 / 3.12 | 2.90 / 4.36 |
+| Quick Sync | 30 | 25.7 | 10.5% | 0.17 | 2.27 / 3.55 | 2.91 / 5.18 |
+| Quick Sync | 60 | 46.0 | 21.6% | 0.28 | 2.33 / 5.15 | 3.04 / 7.33 |
+
+Each condition used 150 authenticated gamepad and ping samples with a mock pad. The 60 FPS setting reached 51.8 FPS in an earlier run. At 30 FPS Quick Sync reduced CPU while delivering fewer frames in this test. Opening or changing an encoder can pause video. Network latency, real desktop capture and S22 decode are excluded. No screen content was collected.

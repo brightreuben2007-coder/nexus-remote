@@ -91,3 +91,7 @@ Authenticated commands use the existing request counter. **apps.list** requires 
 ## Controller model
 
 The authenticated gamepad payload may include model equal to dualshock4, dualsense or ns2pro. Omission selects Xbox 360. Each snapshot carries the selection so a reconnect restores it. Only VIIPER switches native output. Pairing now grants SCREEN access by default. The Windows agent persists individual blocks by pairing token digest.
+
+## Screen performance capability
+
+The screen.live and screen.list_monitors responses include an accelerated boolean. Older agents omit it. Only offer 60 FPS when accelerated is true and height is 540 or 720. The agent rejects 1080p at 60 FPS and returns unavailable if acceleration is inactive when the change arrives. The phone allows 11 seconds for screen.start to cover encoder preparation. Other command timeouts are unchanged.
