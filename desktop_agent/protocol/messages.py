@@ -86,8 +86,12 @@ def parse(raw):
             "screen.list_monitors",
             "screen.configure",
             "screen.pointer",
+            "screen.audio",
         ):
-            if action == "screen.pointer":
+            if action == "screen.audio":
+                if data.keys() != {"enabled"} or type(data["enabled"]) is not bool:
+                    raise ValueError
+            elif action == "screen.pointer":
                 op = data.get("op")
                 if op in ("enable", "disable", "cancel", "hold"):
                     if data.keys() != {"op"}:

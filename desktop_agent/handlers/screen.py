@@ -16,9 +16,10 @@ from aiortc.mediastreams import MediaStreamError
 from av import VideoFrame
 from av.video.reformatter import Interpolation, VideoReformatter
 from handlers import quick_sync
+from handlers.playback import Playback
 
 
-def restrict_sdp(sdp, address):
+def restrict_sdp(sdp, address, audio=False):
     lines = []
     for line in sdp.splitlines():
         if line.startswith("a=candidate:"):
@@ -33,7 +34,8 @@ def restrict_sdp(sdp, address):
         if line.startswith("c=IN "):
             line = "c=IN IP4 " + address
         lines.append(line)
-    if [line.split()[0] for line in lines if line.startswith("m=")] != ["m=video"]:
+    expected = ["m=video", "m=audio"] if audio else ["m=video"]
+    if [line.split()[0] for line in lines if line.startswith("m=")] != expected:
         raise ValueError
     return "\r\n".join(lines) + "\r\n"
 
@@ -139,7 +141,7 @@ class Desktop(VideoStreamTrack):
             self.sender = None
         self.last = time.perf_counter()
         period = 1 / self.settings[2]
-        self.next_due = max(due + period, self.last + period * .9)
+        self.next_due = max(due + period, self.last + period * 0.9)
         capture_started = time.monotonic()
         try:
             frame = await asyncio.get_running_loop().run_in_executor(
@@ -179,7 +181,7 @@ class Sharing:
         self.owner = None
         self.label = None
         self.peer = None
-        self.track = None
+        self.track = self.audio = None
         self.deadline = 0
         self.indicate = None
         self.closing = set()
@@ -198,6 +200,9 @@ class Sharing:
         self.stop_control()
         peer = self.peer
         self.owner = self.label = self.peer = None
+        if self.audio is not None:
+            self.audio.stop()
+            self.audio = None
         self.track.stop()
         self.track = None
         task = asyncio.create_task(peer.close())
@@ -266,7 +271,7 @@ class Sharing:
         ):
             self.stop()
 
-    async def handle(self, ws, label, action, data):
+    async def handle(self, ws, label, action, data, *, with_audio=False):
         if label not in self.allowed or not self.indicate:
             return {"state": "denied"}
         if action == "screen.start":
@@ -283,6 +288,10 @@ class Sharing:
                 sender = peer.addTrack(self.track)
                 transceiver = peer.getTransceivers()[0]
                 transceiver.direction = "sendonly"
+                if with_audio:
+                    self.audio = Playback()
+                    peer.addTrack(self.audio)
+                    peer.getTransceivers()[1].direction = "sendonly"
                 try:
                     prepared = await asyncio.wait_for(
                         asyncio.to_thread(quick_sync.prepare), 5
@@ -300,7 +309,9 @@ class Sharing:
                 )
                 if self.peer is not peer:
                     return {"state": "stopped"}
-                sdp = restrict_sdp(peer.localDescription.sdp, ws.local_address[0])
+                sdp = restrict_sdp(
+                    peer.localDescription.sdp, ws.local_address[0], with_audio
+                )
                 if "a=candidate:" not in sdp:
                     raise ValueError
                 return {
@@ -308,6 +319,7 @@ class Sharing:
                     "sdp": sdp,
                     "controls": True,
                     "pointer": self.mouse is not None,
+                    "audio": with_audio,
                 }
             except Exception:  # noqa: BLE001 - stop on any native or SDP failure without logging SDP
                 if self.peer is peer:
@@ -326,8 +338,17 @@ class Sharing:
                     or time.monotonic() > self.deadline
                 ):
                     raise ValueError
-                sdp = restrict_sdp(data["sdp"], ws.remote_address[0])
-                if "a=recvonly" not in sdp.splitlines():
+                sdp = restrict_sdp(
+                    data["sdp"], ws.remote_address[0], self.audio is not None
+                )
+                sections = sdp.split("\r\nm=")[1:]
+                if any(
+                    "a=recvonly" not in section.splitlines()
+                    or {"a=sendrecv", "a=sendonly", "a=inactive"}.intersection(
+                        section.splitlines()
+                    )
+                    for section in sections
+                ):
                     raise ValueError
                 await asyncio.wait_for(
                     peer.setRemoteDescription(
@@ -344,6 +365,16 @@ class Sharing:
                 return {"state": "failed"}
         if self.peer.signalingState != "stable":
             return {"state": "waiting"}
+        if action == "screen.audio":
+            if self.audio is None:
+                return {"state": "unavailable"}
+            if data["enabled"]:
+                if self.peer.connectionState != "connected":
+                    return {"state": "unavailable"}
+                self.audio.enable()
+            else:
+                self.audio.disable()
+            return {"state": "live", "audio": self.audio.enabled}
         if action == "screen.pointer":
             return await self.pointer(data)
         if action == "screen.list_monitors":
@@ -373,6 +404,8 @@ class Sharing:
         first = self.track.first
         return {
             "state": "live",
+            "audio": self.audio is not None and self.audio.enabled,
+            "audio_failed": self.audio is not None and self.audio.failed,
             "accelerated": self.track.accelerated,
             "cpu": round(self.cpu.cpu_percent() / max(1, psutil.cpu_count() or 1), 1),
             "age": round((time.monotonic() - first) * 1000) if first else None,

@@ -157,7 +157,13 @@ class Agent:
                     last_request = request
                     result = None
                     if kind == "screen":
-                        result = await self.sharing.handle(ws, label, *payload)
+                        result = await self.sharing.handle(
+                            ws,
+                            label,
+                            *payload,
+                            with_audio=ws.request.headers.get_all("X-Nexus-Audio")
+                            == ["1"],
+                        )
                         success = True
                     elif kind == "accent":
                         self.accent = payload
