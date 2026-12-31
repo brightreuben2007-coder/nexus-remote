@@ -14,21 +14,17 @@ desktop_agent\.venv\Scripts\python.exe desktop_agent\main.py
 
 If Windows Firewall blocks the connection, use only a Private-profile inbound TCP rule for port 48761, restricted to the local Wi-Fi subnet and the executable running the agent. Do not enable Public access or router port forwarding. The app does not modify firewall rules.
 
-The agent stores its self-signed identity and device hashes under %LOCALAPPDATA%\NexusRemote. Keep the identity file private. Close the window to stop the server.
+The agent stores its self-signed identity and device hashes under %LOCALAPPDATA%\NexusRemote. Keep the identity file private. Choose Quit from the tray menu to stop the server.
 
 ## Android
 
-Open the installed NEXUS Remote app. USB debugging is only needed for developer installation and diagnostics. To install a new development build, connect the S22 by USB with debugging authorized. From mobile/ run `flutter run`. If the SDK path contains a space and the native asset hook fails, use its short path. On the development PC the command is:
-
-```powershell
-& 'C:\Users\REUBEN~1\flutter\bin\flutter.bat' run
-```
+Open the installed NEXUS Remote app. USB debugging is only needed for developer installation and diagnostics. To install a new development build, connect the S22 by USB with debugging authorized. From mobile/ run `flutter run`.
 
 Join the same Wi-Fi and allow camera access. Scan only the code on your own PC. A code expires in two minutes, after one successful pairing or after five bad attempts. Select NEW PAIRING CODE for a fresh one. The fallback form needs the private IPv4 address, port, both lines of the fingerprint and the one-time code.
 
 ## Device acceptance
 
-1. Pair by QR. Check the PC name, measured round-trip time and matching Android identifier in both apps. Gamepad and other modes remain disabled.
+1. Pair by QR. Check the PC name, measured round-trip time and matching Android identifier in both apps.
 2. Force-close and relaunch the phone app. Confirm it reconnects without scanning. Switch Wi-Fi off and on, then check automatic retry and tap-to-retry.
 3. Select that Android identifier on the PC and revoke it. The phone must return to pairing and remain unpaired after restart.
 4. Verify rejection of an expired code and a changed fingerprint. Use fresh details to pair manually. Test camera denial.
