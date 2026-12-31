@@ -9,6 +9,7 @@ import '../media/media.dart';
 import '../system/system.dart';
 import '../launcher/apps.dart';
 import '../screen/viewer.dart';
+import '../files/files.dart';
 import 'session.dart';
 
 class Status extends StatefulWidget {
@@ -99,6 +100,7 @@ class Dashboard extends StatelessWidget {
       'SYSTEM': Icons.settings,
       'APPS': Icons.apps,
       'SCREEN': Icons.monitor_outlined,
+      'FILES': Icons.folder_open_rounded,
     };
     return Column(
       children: [
@@ -154,6 +156,7 @@ class Dashboard extends StatelessWidget {
                                 'SYSTEM',
                                 'APPS',
                                 'SCREEN',
+                                'FILES',
                               }.contains(mode.key) &&
                               (session.phase == Phase.connected ||
                                   (mode.key == 'SYSTEM' && session.paired))
@@ -165,6 +168,7 @@ class Dashboard extends StatelessWidget {
                                   'SYSTEM' => SystemScreen(session),
                                   'APPS' => AppsScreen(session),
                                   'SCREEN' => ScreenViewer(session),
+                                  'FILES' => FilesScreen(session),
                                   _ => Touchpad(session),
                                 },
                               ),

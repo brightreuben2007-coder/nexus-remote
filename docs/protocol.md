@@ -95,3 +95,12 @@ The authenticated gamepad payload may include model equal to dualshock4, dualsen
 ## Screen performance capability
 
 The screen.live and screen.list_monitors responses include an accelerated boolean. Older agents omit it. Only offer 60 FPS when accelerated is true and height is 540 or 720. The agent rejects 1080p at 60 FPS and returns unavailable if acceleration is inactive when the change arrives. The phone allows 11 seconds for screen.start to cover encoder preparation. Other command timeouts are unchanged.
+
+## Files
+
+Clients advertise X-Nexus-Files 1 and require files=true in the authenticated ready payload. File commands use the existing paired WSS connection, increasing request IDs and the 8 KiB JSON limit. No paths, file listeners or directory listing requests are exchanged.
+
+- files.poll returns the current socket's offer or idle. Offers include a random transfer ID, basename, byte count, SHA-256 digest, direction and state. Only one job can be active per companion.
+- files.offer proposes a phone upload. The PC chooses a destination locally before files.push is allowed. files.accept allows a download only for a file selected locally on the PC.
+- files.push and files.pull use the transfer ID and exact next byte offset. Base64 chunks contain at most 5,632 decoded bytes. Replies acknowledge each chunk.
+- files.finish requires all bytes transferred. The receiver verifies size and digest before saving. files.cancel, revocation, disconnect or inactivity discard unfinished work. The final local save may already be committed.

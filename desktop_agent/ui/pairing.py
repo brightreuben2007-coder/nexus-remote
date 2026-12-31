@@ -7,6 +7,7 @@ from tkinter import messagebox
 
 import qrcode
 
+from .file_panel import FilePanel
 from .visuals import Panorama, mix
 
 BG, PANEL, INK, ORANGE = "#161513", "#22211E", "#E6DCC8", "#FF6A00"
@@ -234,6 +235,7 @@ class PairingWindow:
             devices, "ALLOW SCREEN SHARING", self.toggle_screen
         )
         self.permission.configure(state="disabled")
+        self.files = FilePanel(self, devices)
         self.listbox.bind(
             "<<ListboxSelect>>",
             self.update_permission,
@@ -562,6 +564,7 @@ class PairingWindow:
 
     def tick(self):
         self.agent.sharing.check()
+        self.files.tick()
         if self.agent.accent != self.applied and time.monotonic() >= self.next_accent:
             self.next_accent = time.monotonic() + 0.4
             self.apply_mode()

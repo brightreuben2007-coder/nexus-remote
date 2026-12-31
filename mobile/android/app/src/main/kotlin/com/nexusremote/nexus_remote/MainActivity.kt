@@ -18,6 +18,16 @@ class MainActivity : FlutterActivity() {
     @Suppress("DEPRECATION")
     private val motor by lazy { getSystemService(VIBRATOR_SERVICE) as Vibrator }
 
+    private val files by lazy { FilePicker(this) }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == 7015) {
+            files.receive(resultCode, data)
+        } else {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
     override fun onPause() {
         motor.cancel()
         super.onPause()
@@ -25,6 +35,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        files.bind(MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexus/files"))
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexus/viewer")
             .setMethodCallHandler { call, result ->
                 if (call.method == "protect" && call.arguments is Boolean) {

@@ -211,7 +211,8 @@ Follow docs/screen-mirroring.md only after Phase 11 is Done unless the user expl
 - Some anti-cheat systems may block or flag virtual controllers. Do not try to
   hide the device.
 
-Out of scope: file transfer, iOS, cloud relay.
+Phase 15 adds paired, user-approved file transfers.
+Out of scope: iOS, cloud relay.
 
 
 8. PROGRESS TRACKING (progress.md)

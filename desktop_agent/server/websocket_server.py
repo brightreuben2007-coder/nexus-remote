@@ -12,6 +12,7 @@ from handlers.launcher import Launcher
 from handlers.mouse import Mouse
 from handlers.screen import Sharing
 from handlers.system import System
+from handlers.transfers import Transfers
 from protocol.messages import encode, parse
 from server.authentication import digest
 from server.network import permitted_pair, tailscale
@@ -24,6 +25,8 @@ class Agent:
         self.controller = Controller(backend or ViGEmBackend())
         self.registry = registry
         self.clients = {}
+        self.transfers = Transfers()
+        self.file_clients = set()
         self.mouse = Mouse()
         self.sharing = Sharing(self.mouse)
         self.blocks = registry.path.with_name("screen-blocks.json")
@@ -55,6 +58,7 @@ class Agent:
         self.sharing.permit(label, False)
         for ws, name in list(self.clients.items()):
             if name == label:
+                self.transfers.cancel(ws)
                 self.controller.release(ws)
                 self.mouse.release(ws)
                 await ws.close(4003, "REVOKED")
@@ -132,6 +136,9 @@ class Agent:
                 reply["tailscale"] = self.tail
             if ws.request.headers.get_all("X-Nexus-Viewer") == ["1"]:
                 reply["viewer"] = True
+            if ws.request.headers.get_all("X-Nexus-Files") == ["1"]:
+                reply["files"] = True
+                self.file_clients.add(ws)
             self.clients[ws] = label
             await ws.send(encode("ready", accent=True, device=label, **reply))
             start, count = time.monotonic(), 0
@@ -150,13 +157,26 @@ class Agent:
                     await ws.close(1009)
                     return
                 kind, value = parse(raw)
-                if kind in ("keyboard", "media", "system", "apps", "accent", "screen"):
+                if kind in (
+                    "files",
+                    "keyboard",
+                    "media",
+                    "system",
+                    "apps",
+                    "accent",
+                    "screen",
+                ):
                     request, payload = value
                     if request <= last_request:
                         raise ValueError
                     last_request = request
                     result = None
-                    if kind == "screen":
+                    if kind == "files":
+                        if ws not in self.file_clients:
+                            raise ValueError
+                        result = await self.transfers.handle(ws, label, *payload)
+                        success = True
+                    elif kind == "screen":
                         result = await self.sharing.handle(ws, label, *payload)
                         success = True
                     elif kind == "accent":
@@ -230,6 +250,8 @@ class Agent:
         except ConnectionClosed:
             pass
         finally:
+            self.file_clients.discard(ws)
+            self.transfers.cancel(ws)
             if self.sharing.owner is ws:
                 self.sharing.stop()
             if scheduled:

@@ -3,6 +3,7 @@ import re
 
 from handlers.keyboard import KEYS, MODIFIERS
 from handlers.system import POWER
+from handlers.transfers import validate as validate_transfer
 
 BUTTONS = {
     "a",
@@ -78,6 +79,8 @@ def parse(raw):
         ):
             raise ValueError
         action = msg["action"]
+        if isinstance(action, str) and action.startswith("files."):
+            return "files", (int(request), validate_transfer(action[6:], data))
         if action in (
             "screen.start",
             "screen.stop",

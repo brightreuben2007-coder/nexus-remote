@@ -1,10 +1,10 @@
 # NEXUS Remote Progress
 
 ## Current position
-Phase: 13
-Last completed task: Phase 13 installed on Windows and S22. Both installed hashes verified. Universal remote deferred until final build per user request.
+Phase: 15
+Last completed task: Removed Phase 14 playback from source and implemented paired file transfer. Phase 14 remains installed pending the next update. Universal remote deferred until final build per user request.
 Dashboard check: 41 Windows tests and Ruff passed. Preview at 1340 x 830 used about 13% of one core animated and under 1% paused. No in-game benchmark. Globe and falling code pause during gamepad use or when minimized. Molecule removed by request. Windows listener verified after restart.
-Next task: Check QSV and 60 FPS on S22, native controller recognition and rumble in games, automatic SCREEN access, zoomed taps, scaling, streaming performance and off-network Tailscale access. Only one physical display was available during development.
+Next task: Install Phase 15 when requested. Check transfers in both directions, cancellation and SCREEN without audio. Check QSV and 60 FPS on S22, native controller recognition and rumble in games, automatic SCREEN access, zoomed taps, scaling, streaming performance and off-network Tailscale access. Only one physical display was available during development.
 
 ## Phases
 | Phase | Name | Status |
@@ -23,7 +23,9 @@ Next task: Check QSV and 60 FPS on S22, native controller recognition and rumble
 | 10 | Polish and packaging | Awaiting clean-PC and device tests |
 | 11 | Remote access | Awaiting off-network test |
 | 12 | Screen mirroring | 12C installed, awaiting live device tests |
-| 13 | Quick Sync and native controller verification | Installed, awaiting live checks |
+| 13 | Quick Sync and native controller verification | Installed, connection confirmed |
+| 14 | PC playback audio | Removed from source at user request |
+| 15 | Paired file transfer | Staged for later installation and live tests |
 
 ## Manual tests waiting for me
 - [ ] Verify all controls on S22, simultaneous inputs and release on Wi-Fi loss.
@@ -76,3 +78,5 @@ Next task: Check QSV and 60 FPS on S22, native controller recognition and rumble
 - Scroll latency update installed on Windows and S22, both hashes verified. User confirmed much smoother scrolling. Borrowed capture pixels, reused fast scaler, enabled Android zero playout delay and added interval BUFFER stats. Synthetic 1080p to 720p VP8 conversion median 10.95 ms before and 2.94 ms after in separate runs. Not a measurement of phone latency. 56 Windows and 37 Flutter tests passed, lint and analysis clean.
 
 - Phase 13 staged, installation deferred at user request. Windows companion and installer verified, S22 profile APK integrity checked, distribution release remains at Phase 11. Verified all three native controller families in Windows with neutral reports and clean removal. Added standard DualShock 4 and DualSense rumble forwarding. 58 Windows tests, 37 Flutter tests and four bridge checks passed. Quick Sync H.264 uses a version-specific aiortc 1.18 sender hook with software fallback. See docs/screen.md for comparable synthetic measurements. Pending live game compatibility, vibration, 60 FPS and scrolling on S22.
+
+- Phase 15. User approved the FILES layout and requested staging only. Windows installer and S22 profile APK staged with SHA-256 checksums in desktop_agent/dist/Phase 15. Verified the packaged transfer modules and removal of screen playback. 64 Windows and 38 Flutter tests passed, including paired WSS transfer in both directions, cancellation, integrity and overwrite protection. Ruff and Flutter analysis clean. Hidden dashboard smoke test passed. See docs/files.md for the 16 MiB limit and manual checks. No live device transfer or installation performed.

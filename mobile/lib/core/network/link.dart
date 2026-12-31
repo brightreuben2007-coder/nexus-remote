@@ -153,6 +153,7 @@ class Link {
 
   bool supportsAccent = false;
   bool viewer = false;
+  bool files = false;
   String? _offerId;
 
   void gamepad(Map<String, dynamic> snapshot) {
@@ -294,6 +295,10 @@ class Link {
     required bool saved,
   }) {
     final expected = {'pc', 'device', if (!saved) 'token'};
+    if (reply.containsKey('files')) {
+      if (reply['files'] != true) throw const LinkError('INVALID');
+      expected.add('files');
+    }
     if (reply.containsKey('viewer')) {
       if (reply['viewer'] is! bool) throw const LinkError('INVALID');
       expected.add('viewer');
@@ -338,7 +343,11 @@ class Link {
       try {
         final socket = await WebSocket.connect(
           'wss://$host:${endpoint.port}/',
-          headers: const {'X-Nexus-Routes': '1', 'X-Nexus-Viewer': '1'},
+          headers: const {
+            'X-Nexus-Routes': '1',
+            'X-Nexus-Viewer': '1',
+            'X-Nexus-Files': '1',
+          },
           customClient: client,
         ).timeout(const Duration(seconds: 6));
         link = Link._(socket, client, host);
@@ -350,6 +359,7 @@ class Link {
         }, 'ready');
         link.supportsAccent = readySupportsAccent(reply, saved: endpoint.saved);
         link.viewer = reply['viewer'] == true;
+        link.files = reply['files'] == true;
         link.tail = reply['tailscale'] as String?;
         link.pc = reply['pc'] as String;
         link.device = reply['device'] as String;

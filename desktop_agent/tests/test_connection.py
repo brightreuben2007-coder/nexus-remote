@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import json
 import ssl
 import tempfile
@@ -86,6 +88,57 @@ class Connection(unittest.IsolatedAsyncioTestCase):
             self.agent.permit_screen(label, True)
             await self.agent.revoke(ready["device"])
             self.assertFalse(self.agent.sharing.allowed)
+
+    async def test_file_session(self):
+        async with self.open(additional_headers={"X-Nexus-Files": "1"}) as ws:
+            await ws.send(encode("pair", code=self.registry.code))
+            ready = json.loads(await ws.recv())["payload"]
+            self.assertTrue(ready["files"])
+            manager = self.agent.transfers
+            owner = next(iter(self.agent.file_clients))
+            request = 0
+
+            async def call(op, **data):
+                nonlocal request
+                request += 1
+                message = json.dumps(
+                    {
+                        "v": 1,
+                        "type": "command",
+                        "action": "files." + op,
+                        "request_id": str(request),
+                        "payload": data,
+                    }
+                )
+                self.assertLess(len(message.encode()), 8192)
+                await ws.send(message)
+                response = await ws.recv()
+                self.assertLess(len(response.encode()), 8192)
+                return json.loads(response)["payload"]
+
+            content = bytes(range(256)) * 22
+            manager.offer(owner, ready["device"], "demo.bin", content)
+            offer = await call("poll")
+            key = offer["id"]
+            await call("accept", id=key)
+            block = await call("pull", id=key, offset=0)
+            self.assertEqual(base64.b64decode(block["data"]), content)
+            await call("finish", id=key)
+            reply = await call(
+                "offer",
+                name="copy.bin",
+                size=len(content),
+                sha256=hashlib.sha256(content).hexdigest(),
+            )
+            destination = self.folder / "copy.bin"
+            manager.accept(manager.job, destination)
+            await call("push", id=reply["id"], data=block["data"], offset=0)
+            self.assertEqual((await call("finish", id=reply["id"]))["state"], "done")
+            self.assertEqual(destination.read_bytes(), content)
+            manager.offer(owner, ready["device"], "more.bin", content)
+            self.assertIsNotNone(manager.job)
+            await self.agent.revoke(ready["device"])
+            self.assertIsNone(manager.job)
 
     async def test_route_negotiation(self):
         self.agent.tail = "100.64.0.9"
