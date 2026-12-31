@@ -338,11 +338,7 @@ class Link {
       try {
         final socket = await WebSocket.connect(
           'wss://$host:${endpoint.port}/',
-          headers: const {
-            'X-Nexus-Routes': '1',
-            'X-Nexus-Viewer': '1',
-            'X-Nexus-Audio': '1',
-          },
+          headers: const {'X-Nexus-Routes': '1', 'X-Nexus-Viewer': '1'},
           customClient: client,
         ).timeout(const Duration(seconds: 6));
         link = Link._(socket, client, host);

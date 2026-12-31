@@ -95,7 +95,3 @@ The authenticated gamepad payload may include model equal to dualshock4, dualsen
 ## Screen performance capability
 
 The screen.live and screen.list_monitors responses include an accelerated boolean. Older agents omit it. Only offer 60 FPS when accelerated is true and height is 540 or 720. The agent rejects 1080p at 60 FPS and returns unavailable if acceleration is inactive when the change arrives. The phone allows 11 seconds for screen.start to cover encoder preparation. Other command timeouts are unchanged.
-
-## Optional playback
-
-X-Nexus-Audio set to 1 requests a send-only audio track in the same screen offer. Without the header, the offer remains video only. This negotiates transport only. The active paired viewer must explicitly request screen.audio with exactly one boolean field named enabled after the connection is established. Audio defaults off. The PC captures 48 kHz stereo PCM in 20 ms blocks on a dedicated worker and drops stale blocks under load. Only an incoming receive-only answer is accepted. The existing SDP size limits, paired screen restrictions and stream shutdown rules apply. The screen.live response includes audio and audio_failed.

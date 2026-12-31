@@ -13,7 +13,6 @@ from unittest.mock import Mock, patch
 import numpy as np
 import psutil
 from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription
-from handlers.playback import Playback
 from handlers.screen import Desktop
 from protocol.messages import encode
 from server.authentication import Registry, identity
@@ -59,19 +58,11 @@ async def sample(ws):
 sample.seq = 0
 
 
-def generated_audio(stop, push):
-    wave = (np.sin(np.arange(960) * np.pi / 48) * 12000).astype(np.int16)
-    block = np.repeat(wave, 2).tobytes()
-    while not stop.wait(0.02):
-        push(block)
-
-
-async def run(rate=30, audio=False):
+async def run(rate=30):
     with (
         tempfile.TemporaryDirectory() as tmp,
         patch("aioice.ice.get_host_addresses", return_value=["127.0.0.1"]),
         patch.object(Desktop, "capture", pattern),
-        patch("handlers.screen.Playback", lambda: Playback(generated_audio)),
     ):
         folder = Path(tmp)
         tls, _ = identity(folder)
@@ -88,7 +79,6 @@ async def run(rate=30, audio=False):
                     f"wss://127.0.0.1:{server.sockets[0].getsockname()[1]}",
                     ssl=ctx,
                     proxy=None,
-                    additional_headers={"X-Nexus-Audio": "1"} if audio else {},
                 ) as ws,
             ):
                 await ws.send(encode("pair", code=registry.code))
@@ -172,16 +162,7 @@ async def run(rate=30, audio=False):
                 )
                 consumer.cancel()
                 await asyncio.gather(consumer, return_exceptions=True)
-                if audio:
-                    reply = await request(4, "screen.audio", {"enabled": True})
-                    if not reply.get("audio"):
-                        raise RuntimeError("Audio unavailable")
-                    sound = receiver.getReceivers()[1].track
-                    await asyncio.wait_for(sound.recv(), 3)
-                    print("VIDEO + GENERATED AUDIO")
-                    await sample(ws)
-                    await request(5, "screen.audio", {"enabled": False})
-                await request(6, "screen.stop", {})
+                await request(4, "screen.stop", {})
         finally:
             agent.sharing.stop()
             await asyncio.gather(receiver.close(), *agent.sharing.closing)
@@ -191,8 +172,4 @@ async def run(rate=30, audio=False):
 if __name__ == "__main__":
     import sys
 
-    asyncio.run(
-        asyncio.wait_for(
-            run(60 if "--60" in sys.argv else 30, "--audio" in sys.argv), 50
-        )
-    )
+    asyncio.run(asyncio.wait_for(run(60 if "--60" in sys.argv else 30), 35))

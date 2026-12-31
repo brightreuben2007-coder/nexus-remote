@@ -25,7 +25,7 @@ Every stream opens in **VIEW**. Once the image appears, tap **VIEW** in the bott
 
 The phone waits 260 ms before dispatching a single tap to distinguish double-taps. Taps starting in the black margins are ignored. Zooming in VIEW before switching to CONTROL can help with small targets. If the display layout changes, stop and reopen SCREEN.
 
-PC playback audio is optional and off at session start. Protected video can appear black. Lock and UAC desktops may interrupt the image. Elevated windows may reject input. A system overlay, including the sharing banner, may be visible on the phone.
+Audio is not included. Protected video can appear black. Lock and UAC desktops may interrupt the image. Elevated windows may reject input. A system overlay, including the sharing banner, may be visible on the phone.
 
 ## Privacy and transport
 
@@ -66,13 +66,3 @@ Run `python -m tests.measure_screen --60` in desktop_agent to measure a generate
 | Quick Sync | 60 | 46.0 | 21.6% | 0.28 | 2.33 / 5.15 | 3.04 / 7.33 |
 
 Each condition used 150 authenticated gamepad and ping samples with a mock pad. The 60 FPS setting reached 51.8 FPS in an earlier run. At 30 FPS Quick Sync reduced CPU while delivering fewer frames in this test. Opening or changing an encoder can pause video. Network latency, real desktop capture and S22 decode are excluded. No screen content was collected.
-
-## Phase 14 PC audio
-
-Open SCREEN and wait for the first picture. Tap the speaker beside VIEW or CONTROL to play the PC output on your phone. Tap again to stop sound while leaving video running. The Windows sharing banner shows SCREEN + PC AUDIO while enabled. Stop on either device or leave SCREEN to end both. Audio starts off again when you reopen the viewer.
-
-Any paired viewer with screen access can request audio from the default Windows multimedia playback device. This includes app notifications, voices and other playback. Disable screen sharing for untrusted devices. PC volume is unchanged. No microphone is opened, and no audio file is created. If you change output devices, toggle sound off and on to select the new default. Some protected or exclusive-mode playback may be silent.
-
-For a private test, use the Windows speaker test with the phone volume low. Check sound on the phone, the red PC banner, mute, backgrounding and a fresh session. Do not share recordings. The synthetic benchmark is `python -m tests.measure_screen --audio` from desktop_agent. It substitutes generated pixels and tone blocks for both hardware sources.
-
-On 2026-12-31 the Phase 14 loopback test measured 150 gamepad samples per condition. Mean / p95 times in ms were 2.01 / 3.07 without streaming, 4.34 / 6.38 with video and 4.33 / 6.88 with video and generated audio. The receiver ran on the PC. These measurements exclude phone latency.

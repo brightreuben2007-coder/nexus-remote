@@ -530,7 +530,7 @@ class PairingWindow:
                 "<Unmap>",
                 lambda _: self.stop_sharing() if self.banner is bar else None,
             )
-            self.share_button = tk.Button(
+            tk.Button(
                 bar,
                 text=f"SHARING   /   {label}      STOP SHARING",
                 font=LABEL,
@@ -540,8 +540,7 @@ class PairingWindow:
                 padx=18,
                 pady=8,
                 cursor="hand2",
-            )
-            self.share_button.pack()
+            ).pack()
             bar.update_idletasks()
 
     def revoke(self):
@@ -563,16 +562,6 @@ class PairingWindow:
 
     def tick(self):
         self.agent.sharing.check()
-        if self.banner:
-            sharing = self.agent.sharing
-            mode = (
-                "SCREEN + PC AUDIO"
-                if sharing.audio and sharing.audio.enabled
-                else "SCREEN"
-            )
-            text = f"SHARING {mode}   /   {sharing.label}      STOP SHARING"
-            if self.share_button.cget("text") != text:
-                self.share_button.configure(text=text)
         if self.agent.accent != self.applied and time.monotonic() >= self.next_accent:
             self.next_accent = time.monotonic() + 0.4
             self.apply_mode()

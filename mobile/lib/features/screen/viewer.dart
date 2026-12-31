@@ -29,7 +29,6 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
   int bytes = 0, frames = 0, last = 0;
   int monitor = 0, height = 720, limit = 30;
   bool controls = false, editing = false;
-  bool canListen = false, listening = false, audioBusy = false;
   bool canPoint = false, controlling = false, switching = false;
   String message = 'Connecting to display…';
   String metrics = '720p';
@@ -100,7 +99,6 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
         });
         return;
       }
-      canListen = offer?['audio'] == true;
       controls = offer?['controls'] == true;
       canPoint = offer?['pointer'] == true;
       final peer = await createPeerConnection({
@@ -157,22 +155,6 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
     } catch (_) {
       finish('Video unavailable. Check the PC and try again.');
     }
-  }
-
-  Future<void> toggleAudio() async {
-    if (ended || audioBusy || !canListen) return;
-    setState(() => audioBusy = true);
-    final wanted = !listening;
-    final result = await link!.command('screen.audio', {'enabled': wanted});
-    if (!mounted || ended) return;
-    if (result?['audio'] != wanted) {
-      finish('Audio change failed. Reopen SCREEN.');
-      return;
-    }
-    setState(() {
-      listening = wanted;
-      audioBusy = false;
-    });
   }
 
   Future<void> toggleControl() async {
@@ -367,20 +349,6 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
         finish('Screen sharing ended');
         return;
       }
-      if (!mounted) return;
-      if (listening &&
-          !audioBusy &&
-          status?['audio_failed'] == true &&
-          status?['audio'] == false) {
-        setState(() => listening = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'PC playback unavailable. Check the Windows output device.',
-            ),
-          ),
-        );
-      }
       final now = clock.elapsedMilliseconds;
       final age = status?['age'];
       if (first != null && age is int) {
@@ -531,17 +499,6 @@ class _Viewer extends State<ScreenViewer> with WidgetsBindingObserver {
                           : controlling
                           ? 'CONTROL'
                           : 'VIEW',
-                    ),
-                  ),
-                if (!ended && canListen)
-                  IconButton(
-                    tooltip: listening ? 'Stop PC audio' : 'Play PC audio',
-                    onPressed: first == null || audioBusy ? null : toggleAudio,
-                    icon: Icon(
-                      listening
-                          ? Icons.volume_up_rounded
-                          : Icons.volume_off_rounded,
-                      color: listening ? accent : muted,
                     ),
                   ),
                 if (!ended && widget.session.latency != null)
